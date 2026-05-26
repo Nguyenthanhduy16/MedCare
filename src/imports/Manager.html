@@ -1,0 +1,32 @@
+Bạn là một chuyên gia UI/UX và Frontend Developer. Hãy viết toàn bộ mã nguồn cho một file .html duy nhất (sử dụng HTML, CSS, và vanilla JavaScript hoặc Tailwind CSS qua CDN) cho hệ thống chuỗi phòng khám gia đình. Ngôn ngữ hiển thị trên toàn bộ giao diện bắt buộc là Tiếng Việt.
+
+Hệ thống bao gồm 2 phần chính cần được xây dựng luồng tương tác (Navigation Flow):
+
+Phần 1: Màn hình Đăng nhập (Mô phỏng từ Trang chủ /home)
+- Tạo một modal hoặc một phần giao diện đăng nhập đơn giản.
+- Bao gồm trường nhập Email, Mật khẩu và một Dropdown để chọn Vai trò (Role).
+- Viết một đoạn JavaScript nhỏ xử lý sự kiện: Khi người dùng chọn vai trò "Quản lý phòng khám" và bấm "Đăng nhập", giao diện sẽ ẩn phần đăng nhập và hiển thị phần Dashboard của Quản lý (giả lập việc chuyển hướng từ /home sang /admin-dashboard).
+
+Phần 2: Màn hình Quản lý phòng khám (Admin Dashboard)
+Thiết kế giao diện dưới dạng Desktop Web/Admin Dashboard với một Sidebar bên trái để điều hướng và một vùng nội dung chính (Main Content) rộng rãi bên phải. Giao diện cần đáp ứng các yêu cầu sau:
+
+1. Bảng điều khiển tổng quát (Dashboard Overview):
+- Tạo các Widget thông tin dạng thẻ (Card) hiển thị số liệu tổng quát nhằm giúp người quản lý điều phối hoạt động kịp thời.
+- Tích hợp khu vực hiển thị Biểu đồ (Chart). Thêm hiệu ứng hover vào biểu đồ để hiển thị số liệu chi tiết (có thể dùng CSS giả lập biểu đồ hoặc thư viện Chart.js qua CDN).
+
+2. Quản lý lịch hẹn (Kéo thả):
+- Tạo một giao diện Lịch (Calendar) chia theo các khung giờ.
+- Thiết kế các thẻ "Lịch hẹn bệnh nhân" có thể tương tác giả lập tính năng kéo thả vào các khung giờ trống để điều phối.
+
+3. Thống kê và Báo cáo (Data Table UI):
+- Tạo một khu vực Bảng dữ liệu lớn (Data Table) để quản lý doanh thu, vật tư và lượt khám, giúp tiết kiệm thời gian và giảm sai sót.
+- Bảng phải có giao diện của các nút Lọc (Filter), Sắp xếp (Sort) trên các cột, và một nút "Xuất báo cáo tự động".
+
+4. Quản lý nhân sự và Phân ca:
+- Xây dựng một phân hệ hoặc bảng danh sách hiển thị lịch làm việc của toàn bộ nhân sự trên một nền tảng.
+- Thiết kế trực quan để quản lý dễ dàng nhận biết việc phân chia lịch làm việc sao cho tối ưu, đảm bảo luôn đủ nhân sự trực.
+
+Yêu cầu kỹ thuật bổ sung:
+- Giao diện cần có các form nhập liệu để cấu hình hệ thống.
+- Sử dụng màu sắc sạch sẽ, chuyên nghiệp, tạo cảm giác y tế (ví dụ: xanh dương, trắng, xám nhạt).
+- Code phải gọn gàng, có comment giải thích các khu vực UI và đoạn JS xử lý luồng đăng nhập.
