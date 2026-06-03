@@ -107,11 +107,11 @@ export const MOCK_PATIENTS: Record<string, Patient> = {
 };
 
 export const MOCK_APPOINTMENTS_TODAY: Appointment[] = [
-  { id: "A1", patientId: "P001", time: "08:30", date: "2026-05-21", type: "Tái khám", status: "Sắp tới" },
-  { id: "A2", patientId: "P004", time: "09:15", date: "2026-05-21", type: "Đọc kết quả xét nghiệm", status: "Sắp tới" },
-  { id: "A3", patientId: "P002", time: "10:00", date: "2026-05-21", type: "Tư vấn mới", status: "Sắp tới" },
-  { id: "A4", patientId: "P003", time: "14:00", date: "2026-05-21", type: "Tái khám", status: "Sắp tới" },
-  { id: "A5", patientId: "P005", time: "15:30", date: "2026-05-21", type: "Đọc kết quả xét nghiệm", status: "Sắp tới" }
+  { id: "A1", patientId: "P001", time: "08:30", date: "2026-05-21", type: "Tái khám",                  status: "Hoàn thành" },
+  { id: "A2", patientId: "P004", time: "09:15", date: "2026-05-21", type: "Đọc kết quả xét nghiệm",   status: "Hoàn thành" },
+  { id: "A3", patientId: "P002", time: "10:00", date: "2026-05-21", type: "Tư vấn mới",               status: "Sắp tới" },
+  { id: "A4", patientId: "P003", time: "14:00", date: "2026-05-21", type: "Tái khám",                  status: "Sắp tới" },
+  { id: "A5", patientId: "P005", time: "15:30", date: "2026-05-21", type: "Đọc kết quả xét nghiệm",   status: "Sắp tới" },
 ];
 
 export const MOCK_ALL_APPOINTMENTS: Appointment[] = [

@@ -40,11 +40,11 @@ interface Clinic {
 const CLINICS: Clinic[] = [
   {
     id: "q1",
-    name: "MedCare Quận 1 – Trung tâm",
-    shortName: "Chi nhánh Quận 1",
-    district: "Quận 1",
-    address: "120 Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM",
-    phone: "028 3822 1100",
+    name: "MedCare Hoàn Kiếm – Trung tâm",
+    shortName: "Chi nhánh Hoàn Kiếm",
+    district: "Hoàn Kiếm",
+    address: "120 Tràng Tiền, Phường Tràng Tiền, Hoàn Kiếm, Hà Nội",
+    phone: "024 3822 1100",
     hours: "07:00 – 21:00",
     hoursNote: "Tất cả các ngày trong tuần, kể cả lễ",
     photo: "https://images.unsplash.com/photo-1586773860418-d37222d8fce3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=800&q=80",
@@ -55,7 +55,7 @@ const CLINICS: Clinic[] = [
     specialties: ["Nội khoa", "Tim mạch", "Nhi khoa", "Da liễu", "Tai Mũi Họng", "Mắt"],
     services: ["Khám tổng quát", "Xét nghiệm máu", "Siêu âm", "X-quang", "Tiêm chủng", "Tư vấn dinh dưỡng"],
     amenities: ["Wifi miễn phí", "Bãi đỗ xe", "Thanh toán thẻ", "Hỗ trợ bảo hiểm", "Phòng trẻ em", "Thang máy"],
-    description: "Chi nhánh trung tâm tại Quận 1 là cơ sở lớn nhất và hiện đại nhất của MedCare, với trang thiết bị y tế tiên tiến và đội ngũ chuyên gia giàu kinh nghiệm. Nằm ngay trung tâm thành phố, dễ dàng tiếp cận bằng mọi phương tiện.",
+    description: "Chi nhánh trung tâm tại Hoàn Kiếm là cơ sở lớn nhất và hiện đại nhất của MedCare, với trang thiết bị y tế tiên tiến và đội ngũ chuyên gia giàu kinh nghiệm. Nằm ngay trung tâm thành phố, dễ dàng tiếp cận bằng mọi phương tiện.",
     openYear: 2015,
     area: "3.200 m²",
     parkingNote: "Bãi giữ xe 5 tầng, sức chứa 200 xe",
@@ -64,11 +64,11 @@ const CLINICS: Clinic[] = [
   },
   {
     id: "q7",
-    name: "MedCare Quận 7 – Phú Mỹ Hưng",
-    shortName: "Chi nhánh Quận 7",
-    district: "Quận 7",
-    address: "18 Nguyễn Lương Bằng, Phú Mỹ Hưng, Quận 7, TP.HCM",
-    phone: "028 5416 2200",
+    name: "MedCare Cầu Giấy – Dịch Vọng",
+    shortName: "Chi nhánh Cầu Giấy",
+    district: "Cầu Giấy",
+    address: "18 Xuân Thủy, Dịch Vọng, Cầu Giấy, Hà Nội",
+    phone: "024 5416 2200",
     hours: "07:00 – 20:30",
     hoursNote: "Thứ 2 – Chủ nhật",
     photo: "https://images.unsplash.com/photo-1626315869436-d6781ba69d6e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=800&q=80",
@@ -79,7 +79,7 @@ const CLINICS: Clinic[] = [
     specialties: ["Nội khoa", "Nhi khoa", "Sản phụ khoa", "Chỉnh hình", "Thần kinh"],
     services: ["Khám tổng quát", "Khám thai", "Xét nghiệm", "Vật lý trị liệu", "Tiêm phòng", "Siêu âm 4D"],
     amenities: ["Wifi miễn phí", "Bãi đỗ xe rộng", "Thanh toán thẻ", "Hỗ trợ bảo hiểm", "Khu vực cho con bú", "Café góc chờ"],
-    description: "Tọa lạc trong khu đô thị Phú Mỹ Hưng sầm uất, chi nhánh Quận 7 phục vụ cộng đồng quốc tế và các gia đình trẻ. Đội ngũ bác sĩ thành thạo Tiếng Anh, thiết kế không gian xanh tạo cảm giác thư giãn.",
+    description: "Tọa lạc trong khu đô thị Dịch Vọng sầm uất, chi nhánh Cầu Giấy phục vụ cộng đồng quốc tế và các gia đình trẻ. Đội ngũ bác sĩ thành thạo Tiếng Anh, thiết kế không gian xanh tạo cảm giác thư giãn.",
     openYear: 2018,
     area: "2.400 m²",
     parkingNote: "Bãi giữ xe tầng hầm + mặt đất",
@@ -88,11 +88,11 @@ const CLINICS: Clinic[] = [
   },
   {
     id: "binh-thanh",
-    name: "MedCare Bình Thạnh – Xuyên Á",
-    shortName: "Chi nhánh Bình Thạnh",
-    district: "Bình Thạnh",
-    address: "402 Đinh Bộ Lĩnh, Phường 26, Bình Thạnh, TP.HCM",
-    phone: "028 3514 3300",
+    name: "MedCare Hai Bà Trưng – Minh Khai",
+    shortName: "Chi nhánh Hai Bà Trưng",
+    district: "Hai Bà Trưng",
+    address: "402 Minh Khai, Phường Minh Khai, Hai Bà Trưng, Hà Nội",
+    phone: "024 3514 3300",
     hours: "07:30 – 20:00",
     hoursNote: "Thứ 2 – Thứ 7 (CN: 08:00–17:00)",
     photo: "https://images.unsplash.com/photo-1587351021821-f871837248c6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=800&q=80",
@@ -103,7 +103,7 @@ const CLINICS: Clinic[] = [
     specialties: ["Nội khoa", "Da liễu", "Tai Mũi Họng", "Mắt", "Nha khoa"],
     services: ["Khám tổng quát", "Điều trị da liễu", "Khám mắt", "Nha khoa cơ bản", "Xét nghiệm nhanh"],
     amenities: ["Wifi miễn phí", "Bãi xe máy", "Thanh toán thẻ", "Hỗ trợ bảo hiểm", "Phòng chờ mát mẻ"],
-    description: "Chi nhánh Bình Thạnh phục vụ khu vực dân cư đông đúc phía Bắc thành phố. Nổi bật với chuyên khoa Da liễu và Nha khoa, thời gian chờ ngắn nhờ hệ thống đặt lịch thông minh.",
+    description: "Chi nhánh Hai Bà Trưng phục vụ khu vực dân cư đông đúc khu vực nội đô phía Nam Hà Nội. Nổi bật với chuyên khoa Da liễu và Nha khoa, thời gian chờ ngắn nhờ hệ thống đặt lịch thông minh.",
     openYear: 2020,
     area: "1.800 m²",
     parkingNote: "Bãi xe máy nội khu + phố",
@@ -112,11 +112,11 @@ const CLINICS: Clinic[] = [
   },
   {
     id: "thu-duc",
-    name: "MedCare Thủ Đức – Đại học",
-    shortName: "Chi nhánh Thủ Đức",
-    district: "Thủ Đức",
-    address: "78 Võ Văn Ngân, Phường Bình Thọ, TP. Thủ Đức, TP.HCM",
-    phone: "028 3720 4400",
+    name: "MedCare Long Biên – Gia Lâm",
+    shortName: "Chi nhánh Long Biên",
+    district: "Long Biên",
+    address: "78 Nguyễn Văn Cừ, Phường Ngọc Lâm, Long Biên, Hà Nội",
+    phone: "024 3720 4400",
     hours: "07:00 – 21:00",
     hoursNote: "Tất cả các ngày",
     photo: "https://images.unsplash.com/photo-1615770922480-0b9ae80afeba?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=800&q=80",
@@ -127,7 +127,7 @@ const CLINICS: Clinic[] = [
     specialties: ["Nội khoa", "Tâm lý", "Dinh dưỡng", "Y học thể thao", "Nhi khoa"],
     services: ["Khám tổng quát", "Tư vấn tâm lý", "Dinh dưỡng học đường", "Khám sức khỏe định kỳ", "Xét nghiệm"],
     amenities: ["Wifi miễn phí", "Bãi xe sinh viên", "Thanh toán thẻ", "Giá ưu đãi sinh viên", "Phòng nghỉ ngơi"],
-    description: "Chi nhánh Thủ Đức phục vụ cộng đồng sinh viên và cư dân khu vực Đông Bắc thành phố. Chính sách ưu đãi đặc biệt cho sinh viên, với các chuyên khoa Tâm lý và Y học thể thao dành riêng cho người trẻ.",
+    description: "Chi nhánh Long Biên phục vụ cộng đồng sinh viên và cư dân khu vực phía Đông Hà Nội. Chính sách ưu đãi đặc biệt cho sinh viên, với các chuyên khoa Tâm lý và Y học thể thao dành riêng cho người trẻ.",
     openYear: 2022,
     area: "1.500 m²",
     parkingNote: "Bãi xe miễn phí 2 giờ đầu",
@@ -476,7 +476,7 @@ export function ClinicsPage({ onBook }: { onBook: () => void }) {
           <div className="text-center mb-8">
             <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur px-4 py-1.5 rounded-full text-white/90 text-sm mb-4">
               <Building2 size={14} />
-              <span>Hệ thống {CLINICS.length} cơ sở tại TP.HCM</span>
+              <span>Hệ thống {CLINICS.length} cơ sở tại Hà Nội</span>
             </div>
             <h1 className="text-white text-3xl font-bold mb-2" style={{ fontFamily: "Lora, serif" }}>
               Cơ sở MedCare

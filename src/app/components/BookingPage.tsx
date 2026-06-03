@@ -26,18 +26,18 @@ type Doctor = {
 };
 
 const ALL_DOCTORS: Doctor[] = [
-  { id:1, name:"BS. Nguyễn Văn A",   title:"Chuyên khoa Nội tổng quát", exp:"15 năm kinh nghiệm", clinic:"Cơ sở Quận 1",    tags:["Khám người lớn"],   rating:4.9, specialty:"noi" },
-  { id:2, name:"BS. Trần Thị B",     title:"Thạc sĩ, Bác sĩ Nội khoa",  exp:"10 năm kinh nghiệm", clinic:"Cơ sở Quận 7",    tags:["Khám trực tuyến"],  rating:4.8, specialty:"noi" },
-  { id:3, name:"BS. Lê Văn C",       title:"Chuyên khoa Nội tổng quát", exp:"8 năm kinh nghiệm",  clinic:"Cơ sở Thủ Đức",  tags:[],                   rating:4.7, specialty:"noi" },
-  { id:4, name:"BS. Phạm Thị D",     title:"Bác sĩ Nhi khoa",           exp:"12 năm kinh nghiệm", clinic:"Cơ sở Bình Thạnh",tags:["Khám trẻ em"],      rating:4.9, specialty:"nhi" },
-  { id:5, name:"BS. Hoàng Văn E",    title:"Thạc sĩ Nhi khoa",          exp:"9 năm kinh nghiệm",  clinic:"Cơ sở Quận 1",    tags:["Dinh dưỡng"],       rating:4.8, specialty:"nhi" },
-  { id:6, name:"BS. Nguyễn Minh F",  title:"Chuyên khoa Tim mạch",      exp:"18 năm kinh nghiệm", clinic:"Cơ sở Quận 7",    tags:["Can thiệp mạch"],   rating:4.9, specialty:"tim" },
-  { id:7, name:"BS. Lê Thị G",       title:"Bác sĩ Tim mạch",           exp:"11 năm kinh nghiệm", clinic:"Cơ sở Quận 1",    tags:["Siêu âm tim"],      rating:4.7, specialty:"tim" },
-  { id:8, name:"BS. Trần Thị H",     title:"Bác sĩ Răng Hàm Mặt",      exp:"7 năm kinh nghiệm",  clinic:"Cơ sở Bình Thạnh",tags:["Implant","Niềng"],   rating:4.8, specialty:"rang" },
-  { id:9, name:"BS. Vũ Thị I",       title:"Chuyên khoa Sản phụ khoa",  exp:"14 năm kinh nghiệm", clinic:"Cơ sở Quận 7",    tags:["Khám thai"],        rating:4.9, specialty:"san" },
+  { id:1, name:"BS. Nguyễn Văn A",   title:"Chuyên khoa Nội tổng quát", exp:"15 năm kinh nghiệm", clinic:"Cơ sở Hoàn Kiếm",    tags:["Khám người lớn"],   rating:4.9, specialty:"noi" },
+  { id:2, name:"BS. Trần Thị B",     title:"Thạc sĩ, Bác sĩ Nội khoa",  exp:"10 năm kinh nghiệm", clinic:"Cơ sở Cầu Giấy",    tags:["Khám trực tuyến"],  rating:4.8, specialty:"noi" },
+  { id:3, name:"BS. Lê Văn C",       title:"Chuyên khoa Nội tổng quát", exp:"8 năm kinh nghiệm",  clinic:"Cơ sở Long Biên",  tags:[],                   rating:4.7, specialty:"noi" },
+  { id:4, name:"BS. Phạm Thị D",     title:"Bác sĩ Nhi khoa",           exp:"12 năm kinh nghiệm", clinic:"Cơ sở Hai Bà Trưng",tags:["Khám trẻ em"],      rating:4.9, specialty:"nhi" },
+  { id:5, name:"BS. Hoàng Văn E",    title:"Thạc sĩ Nhi khoa",          exp:"9 năm kinh nghiệm",  clinic:"Cơ sở Hoàn Kiếm",    tags:["Dinh dưỡng"],       rating:4.8, specialty:"nhi" },
+  { id:6, name:"BS. Nguyễn Minh F",  title:"Chuyên khoa Tim mạch",      exp:"18 năm kinh nghiệm", clinic:"Cơ sở Cầu Giấy",    tags:["Can thiệp mạch"],   rating:4.9, specialty:"tim" },
+  { id:7, name:"BS. Lê Thị G",       title:"Bác sĩ Tim mạch",           exp:"11 năm kinh nghiệm", clinic:"Cơ sở Hoàn Kiếm",    tags:["Siêu âm tim"],      rating:4.7, specialty:"tim" },
+  { id:8, name:"BS. Trần Thị H",     title:"Bác sĩ Răng Hàm Mặt",      exp:"7 năm kinh nghiệm",  clinic:"Cơ sở Hai Bà Trưng",tags:["Implant","Niềng"],   rating:4.8, specialty:"rang" },
+  { id:9, name:"BS. Vũ Thị I",       title:"Chuyên khoa Sản phụ khoa",  exp:"14 năm kinh nghiệm", clinic:"Cơ sở Cầu Giấy",    tags:["Khám thai"],        rating:4.9, specialty:"san" },
 ];
 
-const CLINICS = ["Tất cả cơ sở", "Cơ sở Quận 1", "Cơ sở Quận 7", "Cơ sở Bình Thạnh", "Cơ sở Thủ Đức"];
+const CLINICS = ["Tất cả cơ sở", "Cơ sở Hoàn Kiếm", "Cơ sở Cầu Giấy", "Cơ sở Hai Bà Trưng", "Cơ sở Long Biên"];
 
 // Generate time slots
 const MORNING_SLOTS = ["07:00", "07:30", "08:00", "08:30", "09:00", "09:30", "10:00", "10:30"];
@@ -195,13 +195,28 @@ function SummarySidebar({
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
-export function BookingPage({ onBack }: { onBack: () => void }) {
+export interface BookingPrefill {
+  clinic?: string;
+  specialty?: string;
+  date?: string;
+  time?: string;
+}
+
+function specialtyIdFromName(name: string): string {
+  if (name.includes("Tim")) return "tim";
+  if (name.includes("Nhi")) return "nhi";
+  if (name.includes("Răng")) return "rang";
+  if (name.includes("Sản")) return "san";
+  return "noi";
+}
+
+export function BookingPage({ onBack, prefill }: { onBack: () => void; prefill?: BookingPrefill }) {
   const [step, setStep] = useState(1);
-  const [specialty, setSpecialty] = useState("noi");
+  const [specialty, setSpecialty] = useState(prefill?.specialty ? specialtyIdFromName(prefill.specialty) : "noi");
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
-  const [selectedClinic, setSelectedClinic] = useState("Tất cả cơ sở");
-  const [selectedDate, setSelectedDate] = useState("");
-  const [selectedTime, setSelectedTime] = useState("");
+  const [selectedClinic, setSelectedClinic] = useState(prefill?.clinic || "Tất cả cơ sở");
+  const [selectedDate, setSelectedDate] = useState(prefill?.date || "");
+  const [selectedTime, setSelectedTime] = useState(prefill?.time || "");
   const [form, setForm] = useState({ name: "Nguyễn Văn An", phone: "0901 234 567", reason: "" });
   const [booked, setBooked] = useState(false);
 

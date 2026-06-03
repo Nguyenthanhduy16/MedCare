@@ -350,7 +350,7 @@ export function Layout({ onLogout, userName }: { onLogout: () => void; userName:
               <h1 className="text-base font-bold text-gray-900" style={{ fontFamily: "Lora, serif" }}>
                 {pageTitle}
               </h1>
-              <p className="text-[11px] text-gray-400">Thứ Sáu, 22/05/2026 · MedCare Quận 1</p>
+              <p className="text-[11px] text-gray-400">Thứ Sáu, 22/05/2026 · MedCare Hoàn Kiếm</p>
             </div>
             {/* Mobile logo */}
             <div className="flex md:hidden items-center gap-2 text-[#16594A]">

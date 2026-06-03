@@ -1,0 +1,12 @@
+Vấn đề UI/UX (Frontend)
+	Giải pháp UI/UX (Frontend) Chi tiết
+	Giao diện "công nghệ hóa" quá đà, nhiều lớp phức tạp gây rào cản thao tác rất lớn cho nhóm đối tượng bệnh nhân lớn tuổi (ngại gõ chữ, dễ quên mật khẩu, tải nhận thức cao).
+	Bổ sung nút gạt chế độ "Người Cao Tuổi" (Elderly Mode Toggle) nổi bật trên Header. Khi kích hoạt, FE tự động: tăng phông chữ lên tối thiểu 18px (đạt chuẩn WCAG AAA), tăng kích thước/khoảng cách các nút bấm, chuyển sang theme độ tương phản cao, đơn giản hóa luồng điều hướng.
+	Thiếu phương thức tương tác rảnh tay khiến người già hoặc người đang đau mệt khó khăn trong việc gõ văn bản mô tả triệu chứng.
+	Tích hợp Widget đàm thoại lai bằng Giọng nói (Hybrid Voice UX Component) ngay tại khung chat. Thiết kế nút Micro lớn, hiển thị hiệu ứng sóng âm (Waveform animation) thời gian thực. Hỗ trợ hiển thị text tiếng Việt tức thì (Voice-to-Text) và nút phát âm thanh câu trả lời của AI (Text-to-Voice) với tùy chọn chỉnh tốc độ đọc (Chậm/Bình thường).
+	Quy trình hành chính đặt lịch cồng kềnh (5-6 bước) gây ức chế cho người mệt mỏi hoặc người có nhu cầu cấp bách.
+	Xây dựng cấu trúc đặt lịch nhanh 1-Click (1-Click Express Booking) bằng công nghệ OCR ở Frontend. Thiết kế khu vực cho phép kéo thả/chụp ảnh trực tiếp thẻ bảo hiểm y tế hoặc toa thuốc cũ. FE tự động trích xuất thông tin điền form và hiển thị nút xác nhận duy nhất, rút ngắn 90% thời gian nhập liệu thủ công.
+	Thiếu lối tắt xử lý tình huống sinh mệnh nguy kịch, buộc người dùng dùng luồng đặt lịch tuần tự khi xảy ra sự cố khẩn cấp.
+	Cấu hình nút bấm khẩn cấp SOS màu đỏ cố định (Floating Sticky Button) ở lớp trên cùng (Z-index cao nhất) trên mọi màn hình. Khi click, hiển thị một Full-screen Overlay nhấp nháy nhẹ, nút bấm lớn "GỌI CẤP CỨU 115" và "GỌI HOTLINE PHÒNG KHÁM" kèm định vị chi nhánh gần nhất dựa trên GPS (HTML5 Geolocation API).
+	Giao diện bài viết y khoa hiển thị dạng khối văn bản dài học thuật, gây khó hiểu và khó tra cứu cho người dân bình thường.
+	Tái cấu trúc giao diện "Cẩm nang chăm sóc tại nhà" (Home Care Guide) không cần đăng nhập. Thiết kế nội dung dạng danh sách gạch đầu dòng (Bullet points), chèn icon minh họa trực quan. Bổ sung Component tính nhanh liều lượng thuốc hạ sốt tự động theo cân nặng của trẻ em dạng thanh trượt (Slider input).

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { motion } from "motion/react";
 import {
-  MessageCircle, X, ChevronDown, MapPin, Phone, Clock,
+  MessageCircle, X, ChevronDown, ChevronUp, MapPin, Phone, Clock,
   Star, Shield, Heart, Calendar, AlertTriangle, CheckCircle,
   ArrowRight, Menu, Stethoscope, Baby, Brain, Activity,
   Lock, Award, Users, Zap, SendHorizontal, RotateCcw
@@ -29,8 +29,8 @@ const DOCTORS = [
     rating: 4.9,
     reviews: 342,
     img: "photo-1559839734-2b71ea197ec2",
-    clinic: "MedCare Quận 1",
-    education: "ĐH Y Dược TP.HCM",
+    clinic: "MedCare Hoàn Kiếm",
+    education: "ĐH Y Hà Nội",
   },
   {
     name: "BS. Trần Văn Minh",
@@ -39,7 +39,7 @@ const DOCTORS = [
     rating: 4.8,
     reviews: 218,
     img: "photo-1612349317150-e413f6a5b16d",
-    clinic: "MedCare Quận 7",
+    clinic: "MedCare Cầu Giấy",
     education: "ĐH Y Hà Nội",
   },
   {
@@ -49,16 +49,16 @@ const DOCTORS = [
     rating: 4.9,
     reviews: 289,
     img: "photo-1594824476967-48c8b964273f",
-    clinic: "MedCare Bình Thạnh",
-    education: "ĐH Y Dược TP.HCM",
+    clinic: "MedCare Hai Bà Trưng",
+    education: "ĐH Y Hà Nội",
   },
 ];
 
 const CLINICS = [
-  { name: "MedCare Quận 1", addr: "45 Nguyễn Huệ, P. Bến Nghé, Q.1", phone: "028 3823 1111", hours: "07:00 – 21:00", color: "#16594A" },
-  { name: "MedCare Quận 7", addr: "126 Nguyễn Thị Thập, P. Tân Phú, Q.7", phone: "028 3771 2222", hours: "07:00 – 21:00", color: "#1A6B5A" },
-  { name: "MedCare Bình Thạnh", addr: "88 Xô Viết Nghệ Tĩnh, P.26, Bình Thạnh", phone: "028 3512 3333", hours: "07:30 – 20:30", color: "#1E7D6A" },
-  { name: "MedCare Thủ Đức", addr: "210 Võ Văn Ngân, P. Bình Thọ, Thủ Đức", phone: "028 3896 4444", hours: "07:30 – 20:00", color: "#228F7A" },
+  { name: "MedCare Hoàn Kiếm", addr: "45 Tràng Tiền, P. Tràng Tiền, Hoàn Kiếm", phone: "024 3823 1111", hours: "07:00 – 21:00", color: "#16594A" },
+  { name: "MedCare Cầu Giấy", addr: "126 Xuân Thủy, P. Dịch Vọng Hậu, Cầu Giấy", phone: "024 3771 2222", hours: "07:00 – 21:00", color: "#1A6B5A" },
+  { name: "MedCare Hai Bà Trưng", addr: "88 Minh Khai, P. Minh Khai, Hai Bà Trưng", phone: "024 3512 3333", hours: "07:30 – 20:30", color: "#1E7D6A" },
+  { name: "MedCare Long Biên", addr: "210 Nguyễn Văn Cừ, P. Ngọc Lâm, Long Biên", phone: "024 3896 4444", hours: "07:30 – 20:00", color: "#228F7A" },
 ];
 
 const FAQS = [
@@ -93,6 +93,22 @@ type ChatMsg = {
   isWarning?: boolean;
 };
 
+type BookingDraft = {
+  clinic: string;
+  specialty: string;
+  slot: string;
+};
+
+const SYMPTOM_OPTS = [
+  { icon: "🌡️", label: "Sốt / Ớn lạnh" },
+  { icon: "🧠", label: "Đau đầu / Chóng mặt" },
+  { icon: "🤧", label: "Ho / Sổ mũi" },
+  { icon: "🤢", label: "Đau bụng" },
+  { icon: "💔", label: "Đau ngực / Khó thở" },
+  { icon: "😴", label: "Mệt mỏi" },
+  { icon: "❓", label: "Vấn đề khác", full: true },
+];
+
 const INIT_MSGS: ChatMsg[] = [
   { from: "bot", text: "Xin chào! Tôi là trợ lý sức khỏe MedCare. 👋" },
   {
@@ -114,6 +130,7 @@ export default function App() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [pendingBooking, setPendingBooking] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatMinimized, setChatMinimized] = useState(false);
   const [chatStep, setChatStep] = useState(0);
   const [msgs, setMsgs] = useState<ChatMsg[]>(INIT_MSGS);
   const [symptom, setSymptom] = useState("");
@@ -122,6 +139,7 @@ export default function App() {
   const [activePage, setActivePage] = useState<"home" | "booking">("home");
   const [bookingDone, setBookingDone] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", clinic: "", specialty: "", date: "", time: "" });
+  const [bookingDraft, setBookingDraft] = useState<BookingDraft>({ clinic: "", specialty: "", slot: "" });
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatInputRef = useRef<HTMLInputElement>(null);
   const [userInput, setUserInput] = useState("");
@@ -166,6 +184,39 @@ export default function App() {
     setTimeout(() => chatInputRef.current?.focus(), 100);
   };
 
+  const resetChat = () => {
+    setMsgs(INIT_MSGS);
+    setChatStep(0);
+    setSymptom("");
+    setUserInput("");
+    setBookingDraft({ clinic: "", specialty: "", slot: "" });
+  };
+
+  const startBookingFlow = (urgent = false) => {
+    pushMsg({
+      from: "bot",
+      text: urgent
+        ? "Tôi sẽ ưu tiên lịch khám sớm nhất trong hôm nay. Bạn muốn đến cơ sở nào?"
+        : "Được rồi — tôi sẽ giúp bạn giữ chỗ khám nhanh. Bạn muốn đến cơ sở nào?",
+      options: ["MedCare Hoàn Kiếm", "MedCare Cầu Giấy", "MedCare Hai Bà Trưng", "MedCare Long Biên"],
+    });
+    setBookingDraft({ clinic: "", specialty: "", slot: "" });
+    setChatStep(40);
+  };
+
+  const openBookingPageFromChat = () => {
+    const [dayLabel = "", time = ""] = bookingDraft.slot.split(" · ");
+    setForm(f => ({
+      ...f,
+      clinic: bookingDraft.clinic || f.clinic,
+      specialty: bookingDraft.specialty || f.specialty,
+      date: dayLabel.includes("Hôm nay") ? "2026-06-03" : bookingDraft.slot ? "2026-06-04" : f.date,
+      time: time || f.time,
+    }));
+    setChatOpen(false);
+    setActivePage("booking");
+  };
+
   const handleOption = (opt: string) => {
     setMsgs(prev => {
       const updated = [...prev];
@@ -176,6 +227,11 @@ export default function App() {
     });
 
     setTimeout(() => {
+      if ((chatStep === 0 || chatStep >= 3) && opt.includes("Đặt lịch")) {
+        startBookingFlow(opt.includes("khẩn"));
+        return;
+      }
+
       if (chatStep === 0) {
         setSymptom(opt);
         const dangerous = opt.includes("Đau ngực") || opt.includes("Khó thở");
@@ -228,12 +284,7 @@ export default function App() {
         setChatStep(3);
       } else if (chatStep === 3) {
         if (opt.includes("Đặt lịch")) {
-          pushMsg({
-            from: "bot",
-            text: "Bạn muốn khám tại cơ sở nào?",
-            options: ["MedCare Quận 1", "MedCare Quận 7", "MedCare Bình Thạnh", "MedCare Thủ Đức"],
-          });
-          setChatStep(4);
+          startBookingFlow(opt.includes("khẩn"));
         } else if (opt.includes("Tư vấn bác sĩ")) {
           pushMsg({
             from: "bot",
@@ -252,6 +303,62 @@ export default function App() {
             options: ["Đặt lịch đề phòng", "Kết thúc tư vấn"],
           }), 600);
           setChatStep(4);
+        }
+      } else if (chatStep === 40) {
+        const selectedClinic = CLINICS.find(c => opt.includes(c.name))?.name || opt;
+        setBookingDraft(prev => ({ ...prev, clinic: selectedClinic }));
+        pushMsg({
+          from: "bot",
+          text: `Đã chọn ${selectedClinic}. Bạn muốn khám chuyên khoa nào? Nếu chưa chắc, hãy chọn "Để MedCare gợi ý".`,
+          options: ["Nội khoa tổng quát", "Tim mạch", "Nhi khoa", "Thần kinh", "Xét nghiệm", "Để MedCare gợi ý"],
+        });
+        setChatStep(41);
+      } else if (chatStep === 41) {
+        const selectedSpecialty = opt.includes("gợi ý")
+          ? (symptom.includes("Đau ngực") || symptom.includes("Khó thở") ? "Tim mạch" : symptom.includes("Sốt") || symptom.includes("Ho") ? "Nội khoa tổng quát" : "Nội khoa tổng quát")
+          : opt;
+        setBookingDraft(prev => ({ ...prev, specialty: selectedSpecialty }));
+        pushMsg({
+          from: "bot",
+          text: `Tốt, chuyên khoa ${selectedSpecialty}. Tôi tìm thấy 3 khung giờ còn trống gần nhất:`,
+          options: ["Hôm nay · 16:30", "Ngày mai · 09:00", "Ngày mai · 14:30", "Chọn ngày khác"],
+        });
+        setChatStep(42);
+      } else if (chatStep === 42) {
+        if (opt.includes("Chọn ngày khác")) {
+          pushMsg({
+            from: "bot",
+            text: "Bạn có thể chọn ngày/giờ chính xác ở form đặt lịch. Tôi sẽ chuyển sẵn cơ sở và chuyên khoa đã chọn.",
+            options: ["Mở form đặt lịch", "Đổi cơ sở", "Kết thúc"],
+          });
+          setChatStep(43);
+          return;
+        }
+        setBookingDraft(prev => ({ ...prev, slot: opt }));
+        pushMsg({
+          from: "bot",
+          text: `Tôi đã tạm giữ lịch ${opt}. Bước cuối: mở form đặt lịch để nhập họ tên và số điện thoại. MedCare sẽ xác nhận qua SMS trong 15 phút.`,
+          options: ["Mở form đặt lịch", "Đổi giờ khác", "Đổi cơ sở"],
+        });
+        setChatStep(43);
+      } else if (chatStep === 43) {
+        if (opt.includes("Mở form")) {
+          openBookingPageFromChat();
+        } else if (opt.includes("Đổi giờ")) {
+          pushMsg({
+            from: "bot",
+            text: "Bạn muốn đổi sang khung giờ nào?",
+            options: ["Hôm nay · 17:30", "Ngày mai · 09:00", "Ngày mai · 14:30", "Chọn ngày khác"],
+          });
+          setChatStep(42);
+        } else if (opt.includes("Đổi cơ sở")) {
+          startBookingFlow();
+        } else {
+          pushMsg({
+            from: "bot",
+            text: "Cảm ơn bạn đã tin tưởng MedCare! Khi cần đặt lịch, bạn có thể quay lại bất cứ lúc nào. 💚",
+          });
+          setChatStep(5);
         }
       } else {
         pushMsg({
@@ -343,7 +450,7 @@ export default function App() {
                   <select value={form.time} onChange={e => setForm(f => ({ ...f, time: e.target.value }))}
                     className="w-full bg-input-background border border-border rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring">
                     <option value="">-- Chọn giờ --</option>
-                    {["07:30", "08:00", "08:30", "09:00", "09:30", "10:00", "14:00", "14:30", "15:00", "15:30", "16:00"].map(t =>
+                    {["07:30", "08:00", "08:30", "09:00", "09:30", "10:00", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:30"].map(t =>
                       <option key={t} value={t}>{t}</option>)}
                   </select>
                 </div>
@@ -386,7 +493,7 @@ export default function App() {
             {/* Left */}
             <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
               <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-semibold mb-6">
-                <Zap className="w-3.5 h-3.5" /> Chuỗi phòng khám gia đình #1 TP.HCM
+                <Zap className="w-3.5 h-3.5" /> Chuỗi phòng khám gia đình #1 Hà Nội
               </div>
               <h1 className="text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight text-foreground mb-6" style={{ fontFamily: "Lora, serif" }}>
                 Chăm Sóc Sức Khỏe{" "}
@@ -394,7 +501,7 @@ export default function App() {
                 Cho Cả Gia Đình
               </h1>
               <p className="text-lg text-muted-foreground leading-relaxed mb-8 max-w-lg">
-                Trợ lý AI hỗ trợ khảo sát triệu chứng ban đầu, kết nối bác sĩ chuyên khoa, và đặt lịch khám tại 4 cơ sở khắp TP.HCM.
+                Trợ lý AI hỗ trợ khảo sát triệu chứng ban đầu, kết nối bác sĩ chuyên khoa, và đặt lịch khám tại 4 cơ sở khắp Hà Nội.
               </p>
               <div className="flex flex-wrap gap-4 mb-10">
                 <button
@@ -411,7 +518,7 @@ export default function App() {
               {/* Trust row */}
               <div className="flex flex-wrap gap-6 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-primary" /> 50.000+ lượt khám</span>
-                <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-primary" /> 4 cơ sở TP.HCM</span>
+                <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-primary" /> 4 cơ sở Hà Nội</span>
                 <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-primary" /> Bác sĩ có chứng chỉ hành nghề</span>
               </div>
             </motion.div>
@@ -426,29 +533,6 @@ export default function App() {
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-primary/20 to-transparent" />
-              </div>
-              {/* Floating chatbot preview */}
-              <div className="absolute bottom-8 -left-8 lg:-left-16 bg-card rounded-2xl shadow-xl p-5 max-w-xs border border-border">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-9 h-9 bg-primary rounded-full flex items-center justify-center">
-                    <MessageCircle className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <div className="font-semibold text-sm">Trợ lý MedCare</div>
-                    <div className="text-xs text-primary flex items-center gap-1"><span className="w-1.5 h-1.5 bg-primary rounded-full inline-block" />Đang hoạt động</div>
-                  </div>
-                </div>
-                <div className="bg-secondary rounded-xl px-4 py-3 text-sm text-foreground mb-2">
-                  Bạn đang có triệu chứng gì hôm nay?
-                </div>
-                <div className="flex gap-2 flex-wrap">
-                  {["Sốt", "Đau đầu", "Ho"].map(s => (
-                    <span key={s} className="bg-primary/10 text-primary text-xs px-3 py-1.5 rounded-full font-medium cursor-pointer hover:bg-primary/20 transition-colors"
-                      onClick={() => { setChatOpen(true); }}>
-                      {s}
-                    </span>
-                  ))}
-                </div>
               </div>
               {/* Floating rating */}
               <div className="absolute top-8 -right-4 lg:-right-8 bg-card rounded-2xl shadow-xl p-4 border border-border">
@@ -567,7 +651,7 @@ export default function App() {
                 <BotBubble text="Cảm ơn! Đây có thể là đau đầu căng thẳng thông thường. Gợi ý: nghỉ ngơi, uống đủ nước, tránh màn hình nhiều. Nếu không cải thiện sau 48h, nên đến khám." />
                 <div className="flex flex-wrap gap-2 pt-1">
                   {["Đặt lịch khám", "Tư vấn bác sĩ (150K)", "Lời khuyên thêm"].map(o => (
-                    <button key={o} onClick={() => setChatOpen(true)}
+                    <button key={o} onClick={() => { setChatOpen(true); setTimeout(() => handleOption(o), 120); }}
                       className="bg-secondary text-primary text-xs px-4 py-2 rounded-full font-medium border border-primary/20 hover:bg-primary/10 transition-colors">
                       {o}
                     </button>
@@ -725,7 +809,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
           <SectionHeader
             tag="Cơ sở phòng khám"
-            title="4 địa điểm tiện lợi khắp TP.HCM"
+            title="4 địa điểm tiện lợi khắp Hà Nội"
             sub="Tất cả cơ sở đều có chỗ đậu xe, thiết bị hiện đại và đội ngũ y tế chuyên nghiệp."
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-12">
@@ -739,7 +823,7 @@ export default function App() {
                 <div className="flex-1">
                   <h3 className="font-bold text-base mb-3" style={{ fontFamily: "Lora, serif" }}>{c.name}</h3>
                   <div className="space-y-2 text-sm text-muted-foreground">
-                    <div className="flex items-start gap-2"><MapPin className="w-4 h-4 shrink-0 mt-0.5 text-primary" />{c.addr}, TP.HCM</div>
+                    <div className="flex items-start gap-2"><MapPin className="w-4 h-4 shrink-0 mt-0.5 text-primary" />{c.addr}, Hà Nội</div>
                     <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-primary" />{c.phone}</div>
                     <div className="flex items-center gap-2"><Clock className="w-4 h-4 text-primary" />{c.hours} — Thứ 2 đến Chủ nhật</div>
                   </div>
@@ -818,7 +902,7 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
             <div className="md:col-span-1">
               <div className="text-white font-bold text-xl mb-3" style={{ fontFamily: "Lora, serif" }}>MedCare</div>
-              <p className="text-sm leading-relaxed mb-4">Chuỗi phòng khám gia đình hàng đầu TP.HCM — kết hợp công nghệ AI và đội ngũ bác sĩ chuyên nghiệp.</p>
+              <p className="text-sm leading-relaxed mb-4">Chuỗi phòng khám gia đình hàng đầu Hà Nội — kết hợp công nghệ AI và đội ngũ bác sĩ chuyên nghiệp.</p>
               <div className="flex items-center gap-2 text-xs">
                 <Lock className="w-3.5 h-3.5" />
                 <span>Dữ liệu sức khỏe được bảo mật và mã hóa</span>
@@ -845,7 +929,7 @@ export default function App() {
               <div className="space-y-3 text-sm">
                 <div className="flex items-center gap-2"><Phone className="w-4 h-4" /> 1800 6789 (miễn phí)</div>
                 <div className="flex items-center gap-2"><Clock className="w-4 h-4" /> 07:00 – 21:00 hàng ngày</div>
-                <div className="flex items-center gap-2"><MapPin className="w-4 h-4" /> 4 cơ sở tại TP.HCM</div>
+                <div className="flex items-center gap-2"><MapPin className="w-4 h-4" /> 4 cơ sở tại Hà Nội</div>
               </div>
               <div className="mt-5 pt-5 border-t border-white/10">
                 <div className="text-xs font-semibold text-white mb-2">Chính sách</div>
@@ -869,120 +953,203 @@ export default function App() {
 
       {/* Floating Chatbot Button */}
       {!chatOpen && (
-        <motion.button
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ delay: 1, type: "spring" }}
-          onClick={() => setChatOpen(true)}
-          className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-primary rounded-full shadow-2xl flex items-center justify-center hover:bg-primary/90 transition-colors"
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 1.2, duration: 0.4 }}
+          className="fixed bottom-6 right-6 z-50"
         >
-          <MessageCircle className="w-6 h-6 text-white" />
-          <span className="absolute -top-1 -right-1 w-4 h-4 bg-accent rounded-full border-2 border-white" />
-        </motion.button>
+          <button
+            onClick={() => setChatOpen(true)}
+            className="relative flex items-center gap-3 bg-primary text-white pl-3 pr-5 py-3 rounded-full shadow-2xl hover:bg-primary/90 transition-all hover:-translate-y-0.5 hover:shadow-xl"
+            style={{ boxShadow: "0 8px 32px color-mix(in srgb, var(--primary) 40%, transparent)" }}
+          >
+            <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center shrink-0">
+              <MessageCircle className="w-5 h-5 text-white" />
+            </div>
+            <div className="text-left">
+              <div className="text-sm font-semibold leading-tight">Tư vấn sức khỏe</div>
+              <div className="text-xs text-white/70 leading-tight">Miễn phí · AI hỗ trợ</div>
+            </div>
+            <span className="absolute -top-1 -right-1 w-4 h-4 bg-accent rounded-full border-2 border-white" style={{ animation: "pulse 2s infinite" }} />
+          </button>
+        </motion.div>
       )}
 
       {/* Chatbot Panel */}
       {chatOpen && (
         <motion.div
-          initial={{ opacity: 0, y: 32, scale: 0.95 }}
+          initial={{ opacity: 0, y: 32, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 32, scale: 0.95 }}
-          transition={{ duration: 0.25 }}
-          className="fixed bottom-6 right-6 z-50 w-full max-w-sm bg-card rounded-3xl shadow-2xl overflow-hidden border border-border flex flex-col"
-          style={{ height: "520px" }}
+          exit={{ opacity: 0, y: 32, scale: 0.96 }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
+          className="fixed bottom-6 right-6 z-50 bg-card rounded-3xl shadow-2xl overflow-hidden border border-border flex flex-col"
+          style={{ width: 440, height: chatMinimized ? "auto" : chatStep === 0 ? "auto" : 600 }}
         >
           {/* Chat header */}
           <div className="bg-primary px-5 py-4 flex items-center gap-3 shrink-0">
-            <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center">
+            <div className="relative w-10 h-10 bg-white/20 rounded-full flex items-center justify-center shrink-0">
               <MessageCircle className="w-5 h-5 text-white" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-400 rounded-full border-2 border-primary" />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <div className="text-white font-semibold text-sm">Trợ lý MedCare</div>
-              <div className="text-white/70 text-xs flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 bg-green-400 rounded-full" />Đang hoạt động · Miễn phí
+              <div className="text-white/70 text-xs">Hỗ trợ khảo sát triệu chứng · Miễn phí</div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {chatStep > 0 && !chatMinimized && (
+                <button
+                  onClick={resetChat}
+                  title="Bắt đầu lại"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                onClick={() => setChatMinimized(m => !m)}
+                title={chatMinimized ? "Mở rộng" : "Thu nhỏ"}
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all"
+              >
+                {chatMinimized ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+              <button onClick={() => { setChatOpen(false); setChatMinimized(false); }} className="w-8 h-8 flex items-center justify-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          {!chatMinimized && chatStep === 0 ? (
+            /* ── Bước 0: Chọn triệu chứng ── */
+            <div className="flex flex-col">
+              {/* Bot greeting */}
+              <div className="px-5 pt-5 pb-3">
+                <div className="flex gap-3">
+                  <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                    <MessageCircle className="w-4 h-4 text-primary" />
+                  </div>
+                  <div className="bg-secondary rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-foreground leading-relaxed flex-1">
+                    Xin chào! Hôm nay bạn đang gặp vấn đề gì? Chọn triệu chứng hoặc gõ mô tả bên dưới để tôi hỗ trợ.
+                  </div>
+                </div>
+              </div>
+
+              {/* Symptom grid */}
+              <div className="px-4 pb-2 grid grid-cols-2 gap-2">
+                {SYMPTOM_OPTS.map(opt => (
+                  <button
+                    key={opt.label}
+                    onClick={() => handleOption(opt.label)}
+                    className={`flex items-center gap-3 text-left px-4 py-3.5 rounded-2xl border border-border transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] group${opt.full ? " col-span-2" : ""}`}
+                    style={{ background: "var(--secondary)" }}
+                    onMouseEnter={e => {
+                      (e.currentTarget as HTMLButtonElement).style.background = "color-mix(in srgb, var(--primary) 8%, var(--secondary))";
+                      (e.currentTarget as HTMLButtonElement).style.borderColor = "color-mix(in srgb, var(--primary) 40%, transparent)";
+                    }}
+                    onMouseLeave={e => {
+                      (e.currentTarget as HTMLButtonElement).style.background = "var(--secondary)";
+                      (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--border)";
+                    }}
+                  >
+                    <span className="text-2xl leading-none shrink-0">{opt.icon}</span>
+                    <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">{opt.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Type custom input */}
+              <div className="px-4 pb-4 pt-2">
+                <form onSubmit={e => { e.preventDefault(); if (userInput.trim()) handleOption(userInput.trim()); setUserInput(""); }} className="flex items-center gap-2 bg-muted rounded-2xl px-4 py-2 border border-border focus-within:border-primary/40 transition-colors">
+                  <input
+                    value={userInput}
+                    onChange={e => setUserInput(e.target.value)}
+                    placeholder="Hoặc mô tả triệu chứng của bạn..."
+                    className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/60"
+                  />
+                  <button type="submit" disabled={!userInput.trim()}
+                    className="w-8 h-8 flex items-center justify-center rounded-xl bg-primary text-white disabled:opacity-30 hover:bg-primary/90 transition-all shrink-0">
+                    <SendHorizontal className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+                <div className="flex items-center justify-center gap-1.5 mt-3 text-xs text-muted-foreground">
+                  <Lock className="w-3 h-3" /> Bảo mật · Không chẩn đoán bệnh · Cấp cứu: 115
+                </div>
               </div>
             </div>
-            <button onClick={() => setChatOpen(false)} className="text-white/70 hover:text-white transition-colors">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+          ) : chatMinimized ? null : (
+            /* ── Bước 1+: Cuộc trò chuyện ── */
+            <>
+              {/* Disclaimer */}
+              <div className="bg-amber-50 border-b border-amber-100 px-4 py-2.5 flex gap-2 shrink-0">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <p className="text-xs text-amber-800">Chatbot hỗ trợ khảo sát ban đầu, <strong>không thay thế bác sĩ</strong>. Cấp cứu: gọi 115</p>
+              </div>
 
-          {/* Disclaimer */}
-          <div className="bg-amber-50 border-b border-amber-100 px-4 py-2.5 flex gap-2 shrink-0">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-800">Chatbot hỗ trợ khảo sát ban đầu, <strong>không thay thế bác sĩ</strong>. Cấp cứu: gọi 115</p>
-          </div>
-
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-thin">
-            {msgs.map((m, i) => (
-              <div key={i}>
-                {m.from === "bot" ? (
-                  <div className="flex flex-col gap-1.5">
-                    {m.isWarning ? (
-                      <div className="bg-red-50 border border-red-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-800 font-medium">
-                        {m.text}
+              {/* Messages */}
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {msgs.map((m, i) => (
+                  <div key={i}>
+                    {m.from === "bot" ? (
+                      <div className="flex gap-2.5">
+                        <div className="w-7 h-7 bg-primary/10 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                          <MessageCircle className="w-3.5 h-3.5 text-primary" />
+                        </div>
+                        <div className="flex flex-col gap-1.5 flex-1">
+                          {m.isWarning ? (
+                            <div className="bg-red-50 border border-red-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-800 font-medium">
+                              {m.text}
+                            </div>
+                          ) : (
+                            <div className="bg-secondary rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-foreground leading-relaxed max-w-xs">
+                              {m.text}
+                            </div>
+                          )}
+                          {m.options && (
+                            <div className="flex flex-wrap gap-2 mt-1">
+                              {m.options.map(o => (
+                                <button key={o} onClick={() => handleOption(o)}
+                                  className="bg-secondary text-primary text-xs px-3.5 py-2 rounded-full font-medium border border-primary/20 hover:bg-primary/10 transition-colors text-left">
+                                  {o}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ) : (
-                      <BotBubble text={m.text} />
-                    )}
-                    {m.options && (
-                      <div className="flex flex-wrap gap-2 mt-1">
-                        {m.options.map(o => (
-                          <button key={o} onClick={() => handleOption(o)}
-                            className="bg-secondary text-primary text-xs px-3.5 py-2 rounded-full font-medium border border-primary/20 hover:bg-primary/10 transition-colors text-left">
-                            {o}
-                          </button>
-                        ))}
+                      <div className="flex justify-end">
+                        <div className="bg-primary text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm max-w-xs leading-relaxed">
+                          {m.text}
+                        </div>
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="flex justify-end">
-                    <div className="bg-primary text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm max-w-xs">
-                      {m.text}
-                    </div>
-                  </div>
-                )}
+                ))}
+                <div ref={chatEndRef} />
               </div>
-            ))}
-            <div ref={chatEndRef} />
-          </div>
 
-          {/* Footer — text input */}
-          <div className="border-t border-border px-3 py-3 shrink-0 space-y-2">
-            <form
-              onSubmit={e => { e.preventDefault(); handleSend(); }}
-              className="flex items-center gap-2"
-            >
-              <input
-                ref={chatInputRef}
-                value={userInput}
-                onChange={e => setUserInput(e.target.value)}
-                placeholder="Nhập tin nhắn của bạn..."
-                disabled={chatStep >= 5}
-                className="flex-1 bg-muted rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30 placeholder:text-muted-foreground/60 disabled:opacity-50 transition-all"
-              />
-              <button
-                type="submit"
-                disabled={!userInput.trim() || chatStep >= 5}
-                className="w-9 h-9 flex items-center justify-center rounded-xl bg-primary text-white hover:bg-primary/90 disabled:opacity-40 transition-all shrink-0"
-              >
-                <SendHorizontal className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => { setMsgs(INIT_MSGS); setChatStep(0); setSymptom(""); setUserInput(""); }}
-                title="Làm mới cuộc trò chuyện"
-                className="w-9 h-9 flex items-center justify-center rounded-xl bg-muted text-muted-foreground hover:bg-secondary hover:text-foreground transition-all shrink-0"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            </form>
-            <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
-              <Lock className="w-3 h-3" /> Thông tin được mã hóa và bảo mật
-            </div>
-          </div>
+              {/* Footer — text input */}
+              <div className="border-t border-border px-4 py-3 shrink-0 space-y-2.5">
+                <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="flex items-center gap-2">
+                  <input
+                    ref={chatInputRef}
+                    value={userInput}
+                    onChange={e => setUserInput(e.target.value)}
+                    placeholder="Nhập tin nhắn của bạn..."
+                    disabled={chatStep >= 5}
+                    className="flex-1 bg-muted rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30 placeholder:text-muted-foreground/60 disabled:opacity-50 transition-all border border-transparent focus:border-primary/20"
+                  />
+                  <button type="submit" disabled={!userInput.trim() || chatStep >= 5}
+                    className="w-9 h-9 flex items-center justify-center rounded-xl bg-primary text-white hover:bg-primary/90 disabled:opacity-40 transition-all shrink-0">
+                    <SendHorizontal className="w-4 h-4" />
+                  </button>
+                </form>
+                <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+                  <Lock className="w-3 h-3" /> Thông tin được mã hóa và bảo mật
+                </div>
+              </div>
+            </>
+          )}
         </motion.div>
       )}
 

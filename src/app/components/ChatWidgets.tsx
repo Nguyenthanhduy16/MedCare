@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect } from "react";
+import { motion } from "motion/react";
 import {
-  X, Minus, Send, Bot, Stethoscope,
+  X, Minus, Bot, Stethoscope,
   Phone, Video, PhoneOff, MessageCircle, ChevronLeft,
+  Mic, MicOff, Loader2, RotateCcw, Lock, AlertTriangle,
+  SendHorizontal, Send,
 } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -27,6 +30,18 @@ const nowStr = () => {
   return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
 };
 
+// ── Voice demo phrases (fallback when mic unavailable) ────────────────────────
+const VOICE_PHRASES = [
+  "Tôi bị đau đầu và sổ mũi từ hôm qua ạ",
+  "Bác sĩ ơi thuốc của tôi đã hết, cần kê đơn lại",
+  "Cho tôi hỏi về kết quả xét nghiệm máu gần nhất",
+  "Từ sáng đến giờ tôi bị đau bụng và buồn nôn",
+  "Tôi muốn đặt lịch tái khám vào tuần tới ạ",
+  "Thuốc bác sĩ kê có tác dụng phụ gì không ạ?",
+  "Tôi bị dị ứng với penicillin bác sĩ nhé",
+  "Huyết áp của tôi gần đây hay cao bác sĩ ơi",
+];
+
 // ── Auto-reply pool ────────────────────────────────────────────────────────────
 
 const AUTO_REPLIES = [
@@ -38,111 +53,419 @@ const AUTO_REPLIES = [
 
 // ── AI Chatbot Widget ──────────────────────────────────────────────────────────
 
-type BotMsg = { from: "bot" | "user"; text: string; time: string };
+type BotMsg = { from: "bot" | "user"; text: string; options?: string[]; isWarning?: boolean };
 
-const BOT_INIT: BotMsg[] = [
-  { from: "bot", text: "Xin chào! Tôi là Trợ lý AI của MedCare. Tôi có thể giúp gì cho bạn hôm nay?", time: "10:45" },
+const SYMPTOM_OPTS = [
+  { icon: "🌡️", label: "Sốt / Ớn lạnh" },
+  { icon: "🧠", label: "Đau đầu / Chóng mặt" },
+  { icon: "🤧", label: "Ho / Sổ mũi" },
+  { icon: "🤢", label: "Đau bụng" },
+  { icon: "💔", label: "Đau ngực / Khó thở" },
+  { icon: "😴", label: "Mệt mỏi" },
+  { icon: "❓", label: "Vấn đề khác", full: true },
 ];
 
-const QUICK_OPTIONS = ["Tư vấn triệu chứng", "Hỏi đáp dịch vụ", "Tìm bác sĩ"];
+const INIT_MSGS: BotMsg[] = [
+  { from: "bot", text: "Xin chào! Tôi là trợ lý sức khỏe MedCare. 👋" },
+  { from: "bot", text: "Tôi có thể hỗ trợ khảo sát triệu chứng ban đầu, nhưng không thay thế bác sĩ. Thông tin của bạn được bảo mật hoàn toàn." },
+  { from: "bot", text: "Hôm nay bạn đang gặp vấn đề gì?",
+    options: ["Sốt / Ớn lạnh","Đau đầu / Chóng mặt","Ho / Sổ mũi","Đau bụng","Đau ngực / Khó thở","Mệt mỏi","Vấn đề khác"] },
+];
 
-const BOT_REPLIES: Record<string, string> = {
-  "Tư vấn triệu chứng": "Bạn đang gặp triệu chứng gì? Hãy mô tả để tôi hỗ trợ khảo sát ban đầu nhé.",
-  "Hỏi đáp dịch vụ": "MedCare cung cấp các dịch vụ: Khám nội khoa, Tim mạch, Nhi khoa, Răng Hàm Mặt, Xét nghiệm, Tiêm chủng. Bạn muốn biết thêm về dịch vụ nào?",
-  "Tìm bác sĩ": "Bạn muốn tìm bác sĩ chuyên khoa nào? Chúng tôi có hơn 20 bác sĩ giỏi trên 4 cơ sở tại TP.HCM.",
-};
-
-export function ChatbotWidget({ onClose, style }: { onClose: () => void; style?: React.CSSProperties }) {
-  const [msgs, setMsgs] = useState<BotMsg[]>(BOT_INIT);
+export function ChatbotWidget({
+  onClose,
+  onOpenBooking,
+  style,
+}: {
+  onClose: () => void;
+  onOpenBooking?: (draft: { clinic: string; specialty: string; slot: string }) => void;
+  style?: React.CSSProperties;
+}) {
+  const [step, setStep] = useState(0);
+  const [msgs, setMsgs] = useState<BotMsg[]>(INIT_MSGS);
+  const [symptom, setSymptom] = useState("");
   const [input, setInput] = useState("");
   const [minimized, setMinimized] = useState(false);
+  const [bookingDraft, setBookingDraft] = useState({ clinic: "", specialty: "", slot: "" });
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs]);
 
-  const sendMsg = (text: string) => {
-    if (!text.trim()) return;
-    setMsgs(prev => [...prev, { from: "user", text, time: nowStr() }]);
-    setInput("");
+  const pushMsg = (msg: BotMsg) => setMsgs(prev => {
+    const updated = [...prev];
+    if (updated.length > 0 && updated[updated.length - 1].options)
+      updated[updated.length - 1] = { ...updated[updated.length - 1], options: undefined };
+    return [...updated, msg];
+  });
+
+  const reset = () => { setMsgs(INIT_MSGS); setStep(0); setSymptom(""); setInput(""); setBookingDraft({ clinic: "", specialty: "", slot: "" }); };
+
+  const startBookingFlow = (urgent = false) => {
+    pushMsg({
+      from: "bot",
+      text: urgent
+        ? "Tôi sẽ ưu tiên lịch khám sớm nhất trong hôm nay. Bạn muốn đến cơ sở nào?"
+        : "Được rồi — tôi sẽ giúp bạn giữ chỗ khám nhanh. Bạn muốn đến cơ sở nào?",
+      options: ["MedCare Hoàn Kiếm", "MedCare Cầu Giấy", "MedCare Hai Bà Trưng", "MedCare Long Biên"],
+    });
+    setBookingDraft({ clinic: "", specialty: "", slot: "" });
+    setStep(40);
+  };
+
+  const handleOption = (opt: string) => {
+    setMsgs(prev => {
+      const updated = [...prev];
+      if (updated[updated.length - 1].options)
+        updated[updated.length - 1] = { ...updated[updated.length - 1], options: undefined };
+      return [...updated, { from: "user", text: opt }];
+    });
     setTimeout(() => {
-      const reply = BOT_REPLIES[text] ?? "Cảm ơn bạn đã chia sẻ! Bạn cần hỗ trợ thêm điều gì không?";
-      setMsgs(prev => [...prev, { from: "bot", text: reply, time: nowStr() }]);
-    }, 600);
+      if ((step === 0 || step >= 3) && (opt.includes("Đặt lịch") || opt.includes("Mở form"))) {
+        if (step === 43 && opt.includes("Mở form")) {
+          onOpenBooking?.(bookingDraft);
+          onClose();
+          return;
+        }
+        startBookingFlow(opt.includes("khẩn"));
+        return;
+      }
+
+      if (step === 0) {
+        setSymptom(opt);
+        if (opt.includes("Vấn đề khác")) {
+          pushMsg({ from: "bot", text: "Không sao, tôi sẵn sàng lắng nghe bạn! 😊" });
+          setTimeout(() => pushMsg({
+            from: "bot",
+            text: "Bạn có thể chia sẻ thêm về vấn đề sức khỏe bạn đang gặp phải không? Ví dụ: triệu chứng cụ thể, vị trí đau, hay điều gì khiến bạn lo lắng?",
+          }), 500);
+          setTimeout(() => pushMsg({
+            from: "bot",
+            text: "Gần đây bạn có cảm thấy mệt mỏi, stress, hoặc có thay đổi nào trong sinh hoạt hàng ngày không?",
+            options: ["Có, tôi khá mệt dạo này", "Stress công việc nhiều", "Vấn đề giấc ngủ", "Không, tôi ổn về mặt đó", "Để tôi mô tả chi tiết hơn"],
+          }), 1100);
+          setStep(1);
+        } else {
+          const dangerous = opt.includes("Đau ngực") || opt.includes("Khó thở");
+          if (dangerous) {
+            pushMsg({ from: "bot", text: "⚠️ CẢNH BÁO: Đau ngực và khó thở có thể là dấu hiệu nguy hiểm như nhồi máu cơ tim. Nếu triệu chứng nghiêm trọng — hãy gọi 115 NGAY!", isWarning: true });
+            setTimeout(() => pushMsg({ from: "bot", text: "Triệu chứng xuất hiện từ bao lâu?", options: ["Vừa mới hôm nay","1–3 ngày","4–7 ngày","Hơn 1 tuần"] }), 600);
+          } else {
+            pushMsg({ from: "bot", text: "Triệu chứng này xuất hiện từ bao lâu rồi?", options: ["Vừa mới hôm nay","1–3 ngày","4–7 ngày","Hơn 1 tuần"] });
+          }
+          setStep(1);
+        }
+      } else if (step === 1) {
+        if (symptom.includes("Vấn đề khác")) {
+          const empathy =
+            opt.includes("mệt") ? "Mệt mỏi kéo dài không nên xem thường nhé —" :
+            opt.includes("Stress") ? "Stress kéo dài ảnh hưởng nhiều đến sức khỏe thể chất đó —" :
+            opt.includes("giấc ngủ") ? "Rối loạn giấc ngủ thực sự ảnh hưởng rất nhiều đến cơ thể —" :
+            opt.includes("chi tiết") ? "Cảm ơn bạn muốn chia sẻ thêm!" :
+            "Nghe vậy tôi yên tâm hơn một chút rồi —";
+          pushMsg({ from: "bot", text: `${empathy} để tôi hỗ trợ tốt hơn, bạn đang gặp khó chịu ở vùng nào trên cơ thể không?`, options: ["Đầu / Cổ", "Ngực / Tim", "Bụng / Tiêu hóa", "Cơ / Xương khớp", "Da / Dị ứng", "Tâm lý / Tinh thần", "Không đau, chỉ lo lắng chung"] });
+          setStep(2);
+        } else {
+          pushMsg({ from: "bot", text: "Mức độ khó chịu hiện tại?", options: ["Nhẹ — vẫn sinh hoạt được","Vừa — có ảnh hưởng sinh hoạt","Nặng — khó chịu nhiều","Rất nặng — cần trợ giúp ngay"] });
+          setStep(2);
+        }
+      } else if (step === 2) {
+        if (symptom.includes("Vấn đề khác")) {
+          const isPsy = opt.includes("Tâm lý") || opt.includes("Tinh thần");
+          const isGeneral = opt.includes("lo lắng chung");
+          if (isPsy) {
+            pushMsg({ from: "bot", text: "Sức khỏe tâm lý cũng quan trọng không kém sức khỏe thể chất. Bạn không cần ngại khi chia sẻ điều này. 💙" });
+            setTimeout(() => pushMsg({
+              from: "bot",
+              text: "Tôi có thể kết nối bạn với chuyên gia tâm lý hoặc bác sĩ có thể lắng nghe và hỗ trợ bạn thêm. Bạn muốn làm gì?",
+              options: ["Đặt lịch gặp chuyên gia tâm lý", "Tư vấn bác sĩ (150K)", "Cho tôi vài lời khuyên trước"],
+            }), 700);
+          } else if (isGeneral) {
+            pushMsg({ from: "bot", text: "Lo lắng về sức khỏe là hoàn toàn bình thường! Khám tổng quát định kỳ là cách tốt nhất để bạn yên tâm. 😊" });
+            setTimeout(() => pushMsg({
+              from: "bot",
+              text: "Bạn đã khám tổng quát gần đây chưa? Tôi có thể giúp bạn đặt lịch hoặc giải đáp thêm câu hỏi.",
+              options: ["Đặt lịch khám tổng quát", "Hỏi thêm về gói khám", "Tôi vừa khám rồi"],
+            }), 700);
+          } else {
+            pushMsg({ from: "bot", text: `Cảm ơn bạn đã cho tôi biết. Vùng ${opt.toLowerCase()} có thể liên quan đến nhiều nguyên nhân khác nhau.` });
+            setTimeout(() => pushMsg({
+              from: "bot",
+              text: "Để đánh giá chính xác hơn, tôi khuyên bạn nên gặp bác sĩ. Tôi có thể hỗ trợ gì cho bạn?",
+              options: ["Đặt lịch khám", "Tư vấn bác sĩ (150K)", "Lời khuyên chăm sóc"],
+            }), 700);
+          }
+        } else {
+          const severe = opt.includes("Rất nặng");
+          if (severe) {
+            pushMsg({ from: "bot", text: "⚠️ Mức độ này cần thăm khám sớm trong hôm nay. Bạn không nên trì hoãn.", isWarning: true });
+            setTimeout(() => pushMsg({ from: "bot", text: "Tôi có thể giúp gì cho bạn ngay bây giờ?", options: ["Đặt lịch khám khẩn","Tư vấn bác sĩ (150K)","Tôi cần suy nghĩ thêm"] }), 600);
+          } else {
+            pushMsg({ from: "bot", text: `Dựa trên triệu chứng "${symptom || opt}", tình trạng của bạn có thể cần theo dõi thêm. Uống đủ nước, nghỉ ngơi và quan sát 24–48 giờ.` });
+            setTimeout(() => pushMsg({ from: "bot", text: "Nếu không cải thiện, nên gặp bác sĩ. Tôi có thể giúp gì thêm?", options: ["Đặt lịch khám","Tư vấn bác sĩ (150K)","Lời khuyên chăm sóc"] }), 600);
+          }
+        }
+        setStep(3);
+      } else if (step === 3) {
+        if (opt.includes("Tư vấn bác sĩ")) {
+          pushMsg({
+            from: "bot",
+            text: "Bác sĩ sẽ xem lại triệu chứng và tư vấn cá nhân hóa trong 30 phút. Phí: 150.000đ/lần. Thông tin đã được bảo mật.",
+            options: ["Xác nhận — Tư vấn ngay", "Đặt lịch khám thay thế", "Thôi để sau"],
+          });
+          setStep(4);
+        } else if (opt.includes("Lời khuyên")) {
+          pushMsg({ from: "bot", text: "Một số lời khuyên: nghỉ ngơi đầy đủ, uống nhiều nước ấm, tránh thức khuya và thực phẩm kích thích. Nếu sốt trên 38.5°C kéo dài — hãy đến khám nhé." });
+          setTimeout(() => pushMsg({ from: "bot", text: "Cần thêm hỗ trợ gì không?", options: ["Đặt lịch đề phòng","Kết thúc tư vấn"] }), 600);
+          setStep(4);
+        } else {
+          pushMsg({ from: "bot", text: "Cảm ơn bạn đã tin tưởng MedCare! Chúc bạn mau khỏe! 💚" });
+          setStep(5);
+        }
+      } else if (step === 40) {
+        const clinicName = opt.replace("MedCare ", "Cơ sở ");
+        setBookingDraft(prev => ({ ...prev, clinic: clinicName }));
+        pushMsg({
+          from: "bot",
+          text: `Đã chọn ${opt}. Bạn muốn khám chuyên khoa nào? Nếu chưa chắc, hãy chọn "Để MedCare gợi ý".`,
+          options: ["Nội khoa tổng quát","Tim mạch","Nhi khoa","Răng Hàm Mặt","Sản phụ khoa","Để MedCare gợi ý"],
+        });
+        setStep(41);
+      } else if (step === 41) {
+        const guessed = opt.includes("gợi ý")
+          ? (symptom.includes("Đau ngực") || symptom.includes("Khó thở") ? "Tim mạch"
+            : symptom.includes("Nhi") ? "Nhi khoa"
+            : "Nội khoa tổng quát")
+          : opt;
+        setBookingDraft(prev => ({ ...prev, specialty: guessed }));
+        pushMsg({
+          from: "bot",
+          text: `Tốt, chuyên khoa ${guessed}. Tôi tìm thấy 3 khung giờ còn trống gần nhất:`,
+          options: ["Hôm nay · 16:30","Ngày mai · 09:00","Ngày mai · 14:30","Chọn ngày khác"],
+        });
+        setStep(42);
+      } else if (step === 42) {
+        if (opt.includes("Chọn ngày khác")) {
+          pushMsg({
+            from: "bot",
+            text: "Bạn có thể chọn ngày/giờ chính xác ở form đặt lịch. Tôi sẽ chuyển sẵn cơ sở và chuyên khoa đã chọn.",
+            options: ["Mở form đặt lịch","Đổi cơ sở","Kết thúc"],
+          });
+          setStep(43);
+          return;
+        }
+        setBookingDraft(prev => ({ ...prev, slot: opt }));
+        pushMsg({
+          from: "bot",
+          text: `Tôi đã tạm giữ lịch ${opt}. Bước cuối: mở form đặt lịch để nhập họ tên và số điện thoại. MedCare sẽ xác nhận qua SMS trong 15 phút.`,
+          options: ["Mở form đặt lịch","Đổi giờ khác","Đổi cơ sở"],
+        });
+        setStep(43);
+      } else if (step === 43) {
+        if (opt.includes("Mở form")) {
+          onOpenBooking?.(bookingDraft);
+          onClose();
+        } else if (opt.includes("Đổi giờ")) {
+          pushMsg({
+            from: "bot",
+            text: "Bạn muốn đổi sang khung giờ nào?",
+            options: ["Hôm nay · 17:30","Ngày mai · 09:00","Ngày mai · 14:30","Chọn ngày khác"],
+          });
+          setStep(42);
+        } else if (opt.includes("Đổi cơ sở")) {
+          startBookingFlow();
+        } else {
+          pushMsg({ from: "bot", text: "Cảm ơn bạn đã tin tưởng MedCare! Khi cần đặt lịch, bạn có thể quay lại bất cứ lúc nào. 💚" });
+          setStep(5);
+        }
+      } else {
+        pushMsg({ from: "bot", text: "Cảm ơn bạn đã tin tưởng MedCare! Lịch sử tư vấn đã được lưu lại. Chúc bạn mau khỏe! 💚" });
+        setStep(5);
+      }
+    }, 300);
+  };
+
+  const handleSend = () => {
+    const text = input.trim();
+    if (!text) return;
+    setInput("");
+    handleOption(text);
+    setTimeout(() => inputRef.current?.focus(), 100);
   };
 
   return (
-    <div className="fixed z-50 flex flex-col bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden"
-      style={{ width: 320, bottom: 88, ...style }}>
-      {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-[#16594A] shrink-0">
-        <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-          <Bot size={16} className="text-white" />
+    <motion.div
+      initial={{ opacity: 0, y: 32, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 32, scale: 0.96 }}
+      transition={{ duration: 0.22, ease: "easeOut" }}
+      className="fixed bottom-6 right-6 z-50 bg-card rounded-3xl shadow-2xl overflow-hidden border border-border flex flex-col"
+      style={{ width: 440, height: minimized ? "auto" : step === 0 ? "auto" : 600, ...style }}
+    >
+      {/* ── Header ── */}
+      <div className="bg-primary px-5 py-4 flex items-center gap-3 shrink-0">
+        <div className="relative w-10 h-10 bg-white/20 rounded-full flex items-center justify-center shrink-0">
+          <MessageCircle className="w-5 h-5 text-white" />
+          <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-400 rounded-full border-2 border-primary" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-white font-semibold text-sm">Trợ lý AI MedCare</div>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-400 shrink-0" />
-            <span className="text-white/70 text-[10px]">Trực tuyến 24/7</span>
-          </div>
+          <div className="text-white font-semibold text-sm">Trợ lý MedCare</div>
+          <div className="text-white/70 text-xs">Hỗ trợ khảo sát triệu chứng · Miễn phí</div>
         </div>
-        <button onClick={() => setMinimized(o => !o)}
-          className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/20 text-white/70 hover:text-white">
-          <Minus size={13} />
-        </button>
-        <button onClick={onClose}
-          className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/20 text-white/70 hover:text-white">
-          <X size={13} />
-        </button>
+        <div className="flex items-center gap-1.5">
+          {step > 0 && !minimized && (
+            <button onClick={reset} title="Bắt đầu lại"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all">
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            onClick={() => setMinimized(m => !m)}
+            title={minimized ? "Mở rộng" : "Thu nhỏ"}
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all"
+          >
+            {minimized
+              ? <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            }
+          </button>
+          <button onClick={onClose}
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
-      {!minimized && (
+      {!minimized && step === 0 ? (
+        /* ── Bước 0: Chọn triệu chứng ── */
+        <div className="flex flex-col">
+          <div className="px-5 pt-5 pb-3">
+            <div className="flex gap-3">
+              <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                <MessageCircle className="w-4 h-4 text-primary" />
+              </div>
+              <div className="bg-secondary rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-foreground leading-relaxed flex-1">
+                Xin chào! Hôm nay bạn đang gặp vấn đề gì? Chọn triệu chứng hoặc gõ mô tả bên dưới để tôi hỗ trợ.
+              </div>
+            </div>
+          </div>
+
+          <div className="px-4 pb-2 grid grid-cols-2 gap-2">
+            {SYMPTOM_OPTS.map(opt => (
+              <button
+                key={opt.label}
+                onClick={() => handleOption(opt.label)}
+                className={`flex items-center gap-3 text-left px-4 py-3.5 rounded-2xl border border-border transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] group${opt.full ? " col-span-2" : ""}`}
+                style={{ background: "var(--secondary)" }}
+                onMouseEnter={e => {
+                  (e.currentTarget as HTMLButtonElement).style.background = "color-mix(in srgb, var(--primary) 8%, var(--secondary))";
+                  (e.currentTarget as HTMLButtonElement).style.borderColor = "color-mix(in srgb, var(--primary) 40%, transparent)";
+                }}
+                onMouseLeave={e => {
+                  (e.currentTarget as HTMLButtonElement).style.background = "var(--secondary)";
+                  (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--border)";
+                }}
+              >
+                <span className="text-2xl leading-none shrink-0">{opt.icon}</span>
+                <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">{opt.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="px-4 pb-4 pt-2">
+            <form
+              onSubmit={e => { e.preventDefault(); if (input.trim()) { handleOption(input.trim()); setInput(""); } }}
+              className="flex items-center gap-2 bg-muted rounded-2xl px-4 py-2 border border-border focus-within:border-primary/40 transition-colors"
+            >
+              <input
+                ref={inputRef}
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                placeholder="Hoặc mô tả triệu chứng của bạn..."
+                className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/60"
+              />
+              <button type="submit" disabled={!input.trim()}
+                className="w-8 h-8 flex items-center justify-center rounded-xl bg-primary text-white disabled:opacity-30 hover:bg-primary/90 transition-all shrink-0">
+                <SendHorizontal className="w-3.5 h-3.5" />
+              </button>
+            </form>
+            <div className="flex items-center justify-center gap-1.5 mt-3 text-xs text-muted-foreground">
+              <Lock className="w-3 h-3" /> Bảo mật · Không chẩn đoán bệnh · Cấp cứu: 115
+            </div>
+          </div>
+        </div>
+      ) : minimized ? null : (
+        /* ── Bước 1+: Cuộc trò chuyện ── */
         <>
-          <div className="overflow-y-auto px-4 py-3 space-y-3 bg-gray-50" style={{ maxHeight: 280 }}>
+          <div className="bg-amber-50 border-b border-amber-100 px-4 py-2.5 flex gap-2 shrink-0">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <p className="text-xs text-amber-800">Chatbot hỗ trợ khảo sát ban đầu, <strong>không thay thế bác sĩ</strong>. Cấp cứu: gọi 115</p>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
             {msgs.map((m, i) => (
-              <div key={i} className={`flex ${m.from === "user" ? "justify-end" : "justify-start"} gap-2`}>
-                {m.from !== "user" && (
-                  <div className="w-7 h-7 rounded-full bg-[#16594A] flex items-center justify-center shrink-0 mt-1">
-                    <Bot size={13} className="text-white" />
+              <div key={i}>
+                {m.from === "bot" ? (
+                  <div className="flex gap-2.5">
+                    <div className="w-7 h-7 bg-primary/10 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                      <MessageCircle className="w-3.5 h-3.5 text-primary" />
+                    </div>
+                    <div className="flex flex-col gap-1.5 flex-1">
+                      {m.isWarning ? (
+                        <div className="bg-red-50 border border-red-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-800 font-medium">
+                          {m.text}
+                        </div>
+                      ) : (
+                        <div className="bg-secondary rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-foreground leading-relaxed max-w-xs">
+                          {m.text}
+                        </div>
+                      )}
+                      {m.options && (
+                        <div className="flex flex-wrap gap-2 mt-1">
+                          {m.options.map(o => (
+                            <button key={o} onClick={() => handleOption(o)}
+                              className="bg-secondary text-primary text-xs px-3.5 py-2 rounded-full font-medium border border-primary/20 hover:bg-primary/10 transition-colors text-left">
+                              {o}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex justify-end">
+                    <div className="bg-primary text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm max-w-xs leading-relaxed">
+                      {m.text}
+                    </div>
                   </div>
                 )}
-                <div className="max-w-[80%]">
-                  <div className={`rounded-2xl px-3 py-2 text-sm leading-relaxed ${
-                    m.from === "user"
-                      ? "bg-[#16594A] text-white rounded-tr-sm"
-                      : "bg-white text-gray-800 border border-gray-100 shadow-sm rounded-tl-sm"
-                  }`}>{m.text}</div>
-                  <div className={`text-[10px] text-gray-400 mt-1 ${m.from === "user" ? "text-right" : ""}`}>{m.time}</div>
-                </div>
               </div>
             ))}
             <div ref={endRef} />
           </div>
 
-          {msgs.length <= 2 && (
-            <div className="px-4 pb-2 bg-gray-50 flex flex-wrap gap-1.5">
-              {QUICK_OPTIONS.map(opt => (
-                <button key={opt} onClick={() => sendMsg(opt)}
-                  className="text-xs bg-white border border-gray-200 text-[#16594A] px-3 py-1.5 rounded-full hover:bg-[#16594A] hover:text-white hover:border-[#16594A] transition-all font-medium shadow-sm">
-                  {opt}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="px-3 py-2.5 border-t border-gray-100 bg-white">
-            <form onSubmit={e => { e.preventDefault(); sendMsg(input); }} className="flex items-center gap-2">
-              <input value={input} onChange={e => setInput(e.target.value)}
-                placeholder="Hỏi tôi bất cứ điều gì..."
-                className="flex-1 text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-[#16594A]/20" />
-              <button type="submit" disabled={!input.trim()}
-                className="w-8 h-8 flex items-center justify-center rounded-xl bg-[#16594A] text-white disabled:opacity-40 hover:bg-[#1E7D6A] shrink-0">
-                <Send size={14} />
+          <div className="border-t border-border px-4 py-3 shrink-0 space-y-2.5">
+            <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="flex items-center gap-2">
+              <input
+                ref={inputRef}
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                placeholder="Nhập tin nhắn của bạn..."
+                disabled={step >= 4}
+                className="flex-1 bg-muted rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30 placeholder:text-muted-foreground/60 disabled:opacity-50 transition-all border border-transparent focus:border-primary/20"
+              />
+              <button type="submit" disabled={!input.trim() || step >= 4}
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-primary text-white hover:bg-primary/90 disabled:opacity-40 transition-all shrink-0">
+                <SendHorizontal className="w-4 h-4" />
               </button>
             </form>
+            <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+              <Lock className="w-3 h-3" /> Thông tin được mã hóa và bảo mật
+            </div>
           </div>
         </>
       )}
-    </div>
+    </motion.div>
   );
 }
 
@@ -249,6 +572,82 @@ export function DoctorChatWidget({
   const [mobileView, setMobileView] = useState<"list" | "chat">("list");
   const replyIdxRef = useRef<Record<string, number>>({});
   const endRef = useRef<HTMLDivElement>(null);
+
+  // ── Voice input ──
+  const [voiceState, setVoiceState] = useState<"idle" | "listening" | "processing">("idle");
+  const recognRef   = useRef<any>(null);
+  const timerRef    = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const phraseIdx   = useRef(0);
+
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    recognRef.current?.abort?.();
+  }, []);
+
+  // Animate text character-by-character (simulates real-time transcription)
+  const typeText = (text: string) => {
+    let i = 0;
+    setInput("");
+    const tick = () => {
+      i++;
+      setInput(text.slice(0, i));
+      if (i < text.length) timerRef.current = setTimeout(tick, 38);
+      else setVoiceState("idle");
+    };
+    timerRef.current = setTimeout(tick, 38);
+  };
+
+  // Fallback demo: always works regardless of mic permissions / iframe sandbox
+  const runDemo = () => {
+    setVoiceState("listening");
+    timerRef.current = setTimeout(() => {
+      setVoiceState("processing");
+      timerRef.current = setTimeout(() => {
+        const phrase = VOICE_PHRASES[phraseIdx.current % VOICE_PHRASES.length];
+        phraseIdx.current++;
+        typeText(phrase);
+      }, 500);
+    }, 1800);
+  };
+
+  const startVoice = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) { runDemo(); return; }
+
+    const recog = new SR();
+    recog.lang = "vi-VN";
+    recog.interimResults = true;
+    recog.continuous = false;
+
+    let gotResult = false;
+
+    recog.onstart  = () => setVoiceState("listening");
+    recog.onresult = (e: any) => {
+      gotResult = true;
+      let interim = "", final = "";
+      for (let i = 0; i < e.results.length; i++) {
+        if (e.results[i].isFinal) final += e.results[i][0].transcript;
+        else interim += e.results[i][0].transcript;
+      }
+      setInput(final || interim);
+    };
+    recog.onspeechend = () => setVoiceState("processing");
+    // If mic worked → keep result; if blocked/failed → fall back to demo
+    recog.onend   = () => { if (!gotResult) runDemo(); else setVoiceState("idle"); };
+    recog.onerror = () => { if (!gotResult) runDemo(); };
+
+    recognRef.current = recog;
+    setVoiceState("listening");
+    try { recog.start(); } catch { runDemo(); }
+  };
+
+  const stopVoice  = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    recognRef.current?.stop?.();
+    setVoiceState("idle");
+  };
+  const toggleVoice = () => { if (voiceState !== "idle") stopVoice(); else startVoice(); };
 
   const convList = Object.values(conversations);
   const activeConv = activeDoctorName ? conversations[activeDoctorName] : undefined;
@@ -417,15 +816,59 @@ export function DoctorChatWidget({
                   <div ref={endRef} />
                 </div>
 
+                {/* Voice status banner */}
+                {voiceState === "listening" && (
+                  <div className="flex items-center gap-2 px-3 py-2 bg-red-50 border-t border-red-100 shrink-0">
+                    <span className="flex gap-[3px] items-end h-4 shrink-0">
+                      {[0, 150, 80, 220, 100].map((d, i) => (
+                        <span key={i} className="w-[3px] rounded-full bg-red-400"
+                          style={{ height: "100%", animation: `voiceWave 0.9s ease-in-out ${d}ms infinite alternate`,
+                            minHeight: 4, maxHeight: 16 }} />
+                      ))}
+                    </span>
+                    <span className="text-xs text-red-600 font-medium flex-1">Đang nghe... hãy nói</span>
+                    <button onClick={stopVoice} className="text-[11px] text-red-500 font-semibold hover:underline shrink-0">Dừng</button>
+                  </div>
+                )}
+                {voiceState === "processing" && (
+                  <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 border-t border-gray-100 shrink-0">
+                    <Loader2 size={12} className="animate-spin text-gray-400 shrink-0" />
+                    <span className="text-xs text-gray-500">Đang nhận diện giọng nói...</span>
+                  </div>
+                )}
+
                 {/* Input */}
                 <div className="px-3 py-2.5 border-t border-gray-100 bg-white shrink-0">
                   <form onSubmit={e => { e.preventDefault(); handleSend(); }} className="flex items-center gap-2">
                     <input
                       value={input}
                       onChange={e => setInput(e.target.value)}
-                      placeholder={`Nhắn ${activeConv.doctor.name.split(" ").slice(-1)[0]}...`}
-                      className="flex-1 text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-[#16594A]/20"
+                      placeholder={voiceState === "listening" ? "Đang lắng nghe..." : `Nhắn ${activeConv.doctor.name.split(" ").slice(-1)[0]}...`}
+                      className="flex-1 text-sm bg-gray-50 border rounded-xl px-3 py-2 outline-none focus:ring-2 transition-all"
+                      style={{
+                        borderColor: voiceState === "listening" ? "#FCA5A5" : "#E5E7EB",
+                        boxShadow: voiceState === "listening" ? "0 0 0 3px rgba(239,68,68,0.08)" : undefined,
+                      }}
                     />
+                    <button
+                      type="button"
+                      onClick={toggleVoice}
+                      title={voiceState === "listening" ? "Dừng ghi âm" : "Nhập bằng giọng nói"}
+                      className="w-8 h-8 flex items-center justify-center rounded-xl shrink-0 transition-all relative overflow-hidden"
+                      style={{
+                        background: voiceState === "listening" ? "#EF4444" : voiceState === "processing" ? "#9CA3AF" : "#F3F4F6",
+                        color: voiceState !== "idle" ? "white" : "#6B7280",
+                      }}
+                    >
+                      {voiceState === "processing"
+                        ? <Loader2 size={14} className="animate-spin" />
+                        : voiceState === "listening"
+                          ? <MicOff size={14} />
+                          : <Mic size={14} />}
+                      {voiceState === "listening" && (
+                        <span className="absolute inset-0 rounded-xl animate-ping opacity-30 bg-red-500" />
+                      )}
+                    </button>
                     <button type="submit" disabled={!input.trim()}
                       className="w-8 h-8 flex items-center justify-center rounded-xl bg-[#16594A] text-white disabled:opacity-40 hover:bg-[#1E7D6A] shrink-0">
                       <Send size={14} />

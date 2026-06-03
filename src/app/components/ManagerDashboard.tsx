@@ -15,6 +15,7 @@ import {
   Pencil, Trash2, Eye, UserCheck, UserMinus, Briefcase,
   CircleDollarSign, Receipt, Plus, ArrowDown, ArrowUp,
   PackageOpen, PackageX, CalendarX, CheckCircle2, Send,
+  Heart, MessageCircle, Zap, Radio,
 } from "lucide-react";
 
 // ── Theme tokens ──────────────────────────────────────────────────────────────
@@ -25,13 +26,14 @@ const DARK      = "#1C3328";
 
 // ── Nav items ─────────────────────────────────────────────────────────────────
 const NAV = [
-  { id: "overview",  icon: LayoutDashboard,  label: "Tổng quan" },
-  { id: "staff",     icon: Users,            label: "Nhân sự" },
-  { id: "revenue",   icon: FileBarChart2,    label: "Doanh thu & Báo cáo" },
-  { id: "pharmacy",  icon: Package,          label: "Dược & Kho vật tư" },
-  { id: "pricing",   icon: Tag,              label: "Bảng giá dịch vụ" },
-  { id: "feedback",  icon: MessageSquare,    label: "Phản hồi khách hàng" },
-  { id: "schedule",  icon: CalendarClock,    label: "Quản lý lịch trình" },
+  { id: "overview",     icon: LayoutDashboard,  label: "Tổng quan" },
+  { id: "staff",        icon: Users,            label: "Nhân sự" },
+  { id: "revenue",      icon: FileBarChart2,    label: "Doanh thu & Báo cáo" },
+  { id: "pharmacy",     icon: Package,          label: "Dược & Kho vật tư" },
+  { id: "pricing",      icon: Tag,              label: "Bảng giá dịch vụ" },
+  { id: "feedback",     icon: MessageSquare,    label: "Phản hồi khách hàng" },
+  { id: "schedule",     icon: CalendarClock,    label: "Quản lý lịch trình" },
+  { id: "care-circle",  icon: Heart,            label: "Vòng tròn gia đình" },
 ];
 
 // ── Mock data ─────────────────────────────────────────────────────────────────
@@ -111,6 +113,14 @@ const STAT_CARDS = [
     bg: "#FFF1F2",    iconBg: "#FFE4E6",      iconColor: "#E11D48",
     icon: Package,
   },
+];
+
+// ── Real-time lobby queue data ────────────────────────────────────────────────
+const LOBBY_DATA_INIT = [
+  { id: "L1", name: "Sảnh A – Nội khoa",   queue: 18, capacity: 15, doctor: "BS. Nguyễn Thị A" },
+  { id: "L2", name: "Sảnh B – Tim mạch",   queue: 7,  capacity: 12, doctor: "BS. Lê Thị C" },
+  { id: "L3", name: "Sảnh C – Nhi khoa",   queue: 22, capacity: 15, doctor: "BS. Trần Văn B" },
+  { id: "L4", name: "Sảnh D – Xét nghiệm", queue: 4,  capacity: 10, doctor: "KTV. Nguyễn Q" },
 ];
 
 // ── Custom chart tooltip ───────────────────────────────────────────────────────
@@ -268,6 +278,60 @@ function OverviewPage({ onNavigate }: { onNavigate: (section: string) => void })
           );
         })}
       </div>
+
+      {/* Real-time Command Center */}
+      <motion.div
+        initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
+        className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5"
+      >
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="font-bold text-gray-800" style={{ fontFamily: "Lora, serif" }}>
+              Trung tâm điều phối thời gian thực
+            </h3>
+            <p className="text-xs text-gray-400 mt-0.5">Số bệnh nhân đang xếp hàng tại các sảnh</p>
+          </div>
+          <span className="flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full"
+            style={{ background: "#DCFCE7", color: "#16A34A" }}>
+            <Radio size={9} /> TRỰC TIẾP
+          </span>
+        </div>
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+          {LOBBY_DATA_INIT.map(lobby => {
+            const over = lobby.queue >= lobby.capacity;
+            const pct  = Math.min(100, Math.round((lobby.queue / lobby.capacity) * 100));
+            return (
+              <div key={lobby.id}
+                className={`relative p-4 rounded-xl border-2 transition-all ${over ? "border-red-300 bg-red-50" : "border-gray-100 bg-gray-50/50"}`}>
+                <div className="flex items-start justify-between mb-1">
+                  <p className="text-xs font-bold text-gray-700 leading-tight pr-2">{lobby.name}</p>
+                  {over && (
+                    <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full text-white shrink-0 animate-pulse"
+                      style={{ background: "#EF4444" }}>QUÁ TẢI</span>
+                  )}
+                </div>
+                <div className="flex items-end gap-1 mt-2">
+                  <span className="text-3xl font-extrabold leading-none" style={{ color: over ? "#EF4444" : PRIMARY }}>
+                    {lobby.queue}
+                  </span>
+                  <span className="text-xs text-gray-400 mb-0.5">/ {lobby.capacity}</span>
+                </div>
+                <div className="mt-2 w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
+                  <div className="h-1.5 rounded-full transition-all"
+                    style={{ width: `${pct}%`, background: over ? "#EF4444" : PRIMARY }} />
+                </div>
+                <p className="text-[10px] text-gray-400 mt-1.5 truncate">{lobby.doctor}</p>
+                {over && (
+                  <button className="mt-2.5 w-full py-1.5 rounded-lg text-xs font-semibold text-white flex items-center justify-center gap-1 hover:opacity-90 transition-opacity"
+                    style={{ background: "#EF4444" }}>
+                    <Zap size={11} /> Điều động bác sĩ
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </motion.div>
 
       {/* Chart + Pharmacy */}
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
@@ -1090,6 +1154,67 @@ function StaffPage() {
           </div>
         </div>
       )}
+
+      {/* ── Bulk Action Toolbar ── */}
+      <AnimatePresence>
+        {selected.size >= 2 && (
+          <motion.div
+            initial={{ y: 80, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 80, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 320, damping: 30 }}
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-4 py-3 bg-gray-900 text-white rounded-2xl shadow-2xl"
+          >
+            <span className="text-sm font-semibold text-white/70 mr-1">
+              Đã chọn <span className="font-extrabold text-white">{selected.size}</span>
+            </span>
+            <div className="w-px h-5 bg-white/20 mx-1" />
+            <button
+              onClick={() => {
+                setStaffList(prev => prev.filter(s => !selected.has(s.id)));
+                setSelected(new Set());
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-semibold transition-colors"
+              style={{ background: "rgba(239,68,68,0.2)", color: "#FCA5A5" }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "rgba(239,68,68,0.3)"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "rgba(239,68,68,0.2)"; }}
+            >
+              <Trash2 size={13} /> Xóa các mục chọn
+            </button>
+            <button
+              onClick={() => {
+                const names = staffList.filter(s => selected.has(s.id)).map(s => s.name).join(", ");
+                alert(`Đã gán ca trực khẩn cấp cho: ${names}`);
+                setSelected(new Set());
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-semibold transition-colors"
+              style={{ background: "rgba(245,158,11,0.2)", color: "#FCD34D" }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "rgba(245,158,11,0.3)"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "rgba(245,158,11,0.2)"; }}
+            >
+              <Zap size={13} /> Gán ca trực khẩn cấp
+            </button>
+            <button
+              onClick={() => {
+                setStaffList(prev => prev.map(s =>
+                  selected.has(s.id) ? { ...s, status: s.status === "working" ? "leave" : "working" } : s
+                ));
+                setSelected(new Set());
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-semibold transition-colors"
+              style={{ background: "rgba(96,165,250,0.2)", color: "#93C5FD" }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "rgba(96,165,250,0.3)"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "rgba(96,165,250,0.2)"; }}
+            >
+              <UserCheck size={13} /> Đổi trạng thái
+            </button>
+            <button onClick={() => setSelected(new Set())}
+              className="ml-1 w-6 h-6 flex items-center justify-center rounded-lg text-white/40 hover:text-white transition-colors">
+              <X size={14} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -1199,10 +1324,13 @@ function SpecialtyTooltip({ active, payload, label }: { active?: boolean; payloa
 }
 
 // ── Revenue page ──────────────────────────────────────────────────────────────
+const TX_PAGE_SIZE = 4;
+
 function RevenuePage() {
   const [period, setPeriod] = useState<RevPeriod>("month");
-  const [showAllTx, setShowAllTx] = useState(false);
+  const [txPage, setTxPage]   = useState(1);
   const meta = PERIOD_META[period];
+  const txTotalPages = Math.max(1, Math.ceil(TRANSACTIONS.length / TX_PAGE_SIZE));
   const uid = useRef(Math.random().toString(36).slice(2)).current;
   const gRevId  = `gRevR-${uid}`;
   const gProfId = `gProf-${uid}`;
@@ -1214,7 +1342,7 @@ function RevenuePage() {
     { label: "Giá trị TB / Ca", value: meta.stats.avg,     unit: "đ", change: "+4.5%",  up: true,  icon: Receipt,          iconBg: "#EFF6FF",      iconColor: "#2563EB" },
   ];
 
-  const displayedTx = showAllTx ? TRANSACTIONS : TRANSACTIONS.slice(0, 4);
+  const displayedTx = TRANSACTIONS.slice((txPage - 1) * TX_PAGE_SIZE, txPage * TX_PAGE_SIZE);
 
   return (
     <div className="p-6 space-y-5 max-w-[1400px]">
@@ -1361,14 +1489,9 @@ function RevenuePage() {
             <h3 className="font-bold text-gray-800" style={{ fontFamily: "Lora, serif" }}>Giao dịch gần đây</h3>
             <p className="text-xs text-gray-400 mt-0.5">Các giao dịch thanh toán mới nhất</p>
           </div>
-          <button onClick={() => setShowAllTx(v => !v)}
-            className="text-xs font-semibold px-4 py-2 rounded-xl border transition-all hover:shadow-sm"
-            style={{ color: PRIMARY, borderColor: `${PRIMARY}40` }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = `${PRIMARY}08`; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = ""; }}
-          >
-            {showAllTx ? "Thu gọn" : "Xem tất cả"}
-          </button>
+          <span className="text-xs text-gray-400">
+            {(txPage - 1) * TX_PAGE_SIZE + 1}–{Math.min(txPage * TX_PAGE_SIZE, TRANSACTIONS.length)} / {TRANSACTIONS.length} giao dịch
+          </span>
         </div>
 
         <div className="overflow-x-auto">
@@ -1422,11 +1545,30 @@ function RevenuePage() {
           </table>
         </div>
 
-        {!showAllTx && TRANSACTIONS.length > 4 && (
-          <div className="px-6 py-3 border-t border-gray-100 bg-gray-50/40 text-center">
-            <p className="text-xs text-gray-400">Hiển thị 4 / {TRANSACTIONS.length} giao dịch</p>
+        <div className="flex items-center justify-between px-5 py-4 border-t border-gray-100">
+          <p className="text-xs text-gray-500">
+            Trang <span className="font-semibold text-gray-700">{txPage}</span> / {txTotalPages}
+          </p>
+          <div className="flex items-center gap-1">
+            <button onClick={() => setTxPage(p => Math.max(1, p - 1))} disabled={txPage === 1}
+              className="w-8 h-8 rounded-lg flex items-center justify-center border border-gray-200 hover:border-[#16594A]/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-gray-600">
+              <ChevronLeft size={14} />
+            </button>
+            {Array.from({ length: txTotalPages }, (_, i) => i + 1).map(p => (
+              <button key={p} onClick={() => setTxPage(p)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold border transition-all"
+                style={txPage === p
+                  ? { background: PRIMARY, color: "white", borderColor: PRIMARY }
+                  : { background: "white", color: "#374151", borderColor: "#E5E7EB" }}>
+                {p}
+              </button>
+            ))}
+            <button onClick={() => setTxPage(p => Math.min(txTotalPages, p + 1))} disabled={txPage === txTotalPages}
+              className="w-8 h-8 rounded-lg flex items-center justify-center border border-gray-200 hover:border-[#16594A]/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-gray-600">
+              <ChevronRight size={14} />
+            </button>
           </div>
-        )}
+        </div>
       </motion.div>
     </div>
   );
@@ -2333,6 +2475,8 @@ function AddServiceModal({ onClose, onSubmit }: { onClose: () => void; onSubmit:
 }
 
 // ── Pricing page ──────────────────────────────────────────────────────────────
+const SVC_PAGE_SIZE = 6;
+
 function PricingPage() {
   const [services, setServices]           = useState<Service[]>(INITIAL_SERVICES);
   const [editedPrices, setEditedPrices]   = useState<Record<string, string>>({});
@@ -2340,6 +2484,7 @@ function PricingPage() {
   const [statFilter, setStatFilter]       = useState("Tất cả trạng thái");
   const [pendingSpec, setPendingSpec]     = useState("Tất cả chuyên khoa");
   const [pendingStat, setPendingStat]     = useState("Tất cả trạng thái");
+  const [svcPage, setSvcPage]             = useState(1);
   const [priceHistory, setPriceHistory]   = useState<PriceHistoryEntry[]>(INITIAL_PRICE_HISTORY);
   const [showAddModal, setShowAddModal]   = useState(false);
   const [savedRows, setSavedRows]         = useState<Set<string>>(new Set());
@@ -2475,7 +2620,7 @@ function PricingPage() {
               className="px-4 py-2.5 rounded-xl text-sm font-semibold border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 transition-all">
               Bỏ lọc
             </button>
-            <button onClick={() => { setSpecFilter(pendingSpec); setStatFilter(pendingStat); }}
+            <button onClick={() => { setSpecFilter(pendingSpec); setStatFilter(pendingStat); setSvcPage(1); }}
               className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-sm hover:opacity-90 transition-all"
               style={{ background: PRIMARY }}>
               Áp dụng
@@ -2512,7 +2657,7 @@ function PricingPage() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 <AnimatePresence>
-                  {filtered.map((svc, i) => {
+                  {filtered.slice((svcPage - 1) * SVC_PAGE_SIZE, svcPage * SVC_PAGE_SIZE).map((svc, i) => {
                     const specColor = SPEC_COLORS[svc.specialty] ?? PRIMARY;
                     const edited    = hasEdited(svc.id);
                     const saved     = savedRows.has(svc.id);
@@ -2605,6 +2750,38 @@ function PricingPage() {
               </tbody>
             </table>
           </div>
+
+          {/* Pricing pagination */}
+          {filtered.length > SVC_PAGE_SIZE && (() => {
+            const svcTotal = Math.max(1, Math.ceil(filtered.length / SVC_PAGE_SIZE));
+            return (
+              <div className="flex items-center justify-between px-5 py-4 border-t border-gray-100">
+                <p className="text-xs text-gray-500">
+                  Hiển thị {(svcPage - 1) * SVC_PAGE_SIZE + 1}–{Math.min(svcPage * SVC_PAGE_SIZE, filtered.length)} của{" "}
+                  <span className="font-semibold text-gray-700">{filtered.length} dịch vụ</span>
+                </p>
+                <div className="flex items-center gap-1">
+                  <button onClick={() => setSvcPage(p => Math.max(1, p - 1))} disabled={svcPage === 1}
+                    className="w-8 h-8 rounded-lg flex items-center justify-center border border-gray-200 hover:border-[#16594A]/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-gray-600">
+                    <ChevronLeft size={14} />
+                  </button>
+                  {Array.from({ length: svcTotal }, (_, i) => i + 1).map(p => (
+                    <button key={p} onClick={() => setSvcPage(p)}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold border transition-all"
+                      style={svcPage === p
+                        ? { background: PRIMARY, color: "white", borderColor: PRIMARY }
+                        : { background: "white", color: "#374151", borderColor: "#E5E7EB" }}>
+                      {p}
+                    </button>
+                  ))}
+                  <button onClick={() => setSvcPage(p => Math.min(svcTotal, p + 1))} disabled={svcPage === svcTotal}
+                    className="w-8 h-8 rounded-lg flex items-center justify-center border border-gray-200 hover:border-[#16594A]/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-gray-600">
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </motion.div>
 
         {/* ── Right: history panel ── */}
@@ -2984,34 +3161,58 @@ function FeedbackPage() {
                   }`}
                   style={{ background: fb.status === "pending" ? "#FFFDF8" : "white" }}
                 >
-                  {/* Top row */}
-                  <div className={`flex items-start justify-between gap-2 ${viewMode === "list" ? "w-48 shrink-0" : ""}`}>
-                    <div className="flex items-center gap-2.5">
+                  {/* Top row: avatar + name + status badge + action icon */}
+                  <div className="flex items-start gap-2">
+                    <div className="flex items-center gap-2.5 flex-1 min-w-0">
                       <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
                         style={{ background: fb.avatarColor }}>
                         {fb.avatarLetter}
                       </div>
-                      <div>
-                        <p className="text-sm font-bold text-gray-800 leading-tight">{fb.name}</p>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-gray-800 leading-tight truncate">{fb.name}</p>
                         <p className="text-[11px] text-gray-400">{fb.date}</p>
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0"
-                      style={{ background: st.bg, color: st.color }}>
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: st.dot }} />
-                      {st.label}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                        style={{ background: st.bg, color: st.color }}>
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: st.dot }} />
+                        {st.label}
+                      </span>
+                      {fb.status === "pending" ? (
+                        <button
+                          onClick={() => { setReplyText(""); setReplyErr(""); setReplyItem(fb); }}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center text-white hover:opacity-90 transition-all shadow-sm"
+                          style={{ background: PRIMARY }}
+                          title="Phản hồi ngay">
+                          <MessageCircle size={13} />
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => setViewItem(fb)}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-100 transition-all"
+                          title="Xem chi tiết">
+                          <Eye size={13} />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Stars */}
                   <Stars count={fb.stars} size={13} />
 
-                  {/* Text */}
+                  {/* Text — 3-line clamp */}
                   <div className="flex-1">
-                    <p className="text-sm text-gray-600 leading-relaxed">
-                      {exp ? `"${fb.text}"` : `"${fb.text.slice(0, 110)}${fb.text.length > 110 ? "..." : ""}"`}
+                    <p className="text-sm text-gray-600 leading-relaxed"
+                      style={exp ? {} : {
+                        display: "-webkit-box",
+                        WebkitLineClamp: 3,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                      } as React.CSSProperties}>
+                      "{fb.text}"
                     </p>
-                    {fb.text.length > 110 && (
+                    {fb.text.length > 100 && (
                       <button onClick={() => toggleExpand(fb.id)}
                         className="text-xs font-semibold mt-1 hover:underline"
                         style={{ color: PRIMARY }}>
@@ -3034,23 +3235,6 @@ function FeedbackPage() {
                       {fb.source}
                     </span>
                   </div>
-
-                  {/* Action button */}
-                  {fb.status === "pending" ? (
-                    <button
-                      onClick={() => { setReplyText(""); setReplyErr(""); setReplyItem(fb); }}
-                      className="w-full py-2 rounded-xl text-sm font-semibold text-white text-center hover:opacity-90 transition-all shadow-sm"
-                      style={{ background: PRIMARY }}>
-                      Phản hồi ngay
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => setViewItem(fb)}
-                      className="w-full py-2 rounded-xl text-sm font-semibold text-center border transition-all hover:bg-gray-50"
-                      style={{ borderColor: "#D1D5DB", color: "#374151" }}>
-                      Xem chi tiết
-                    </button>
-                  )}
                 </motion.div>
               );
             })}
@@ -3330,14 +3514,16 @@ const SCHED_STAFF = [
 // ── Add shift modal ───────────────────────────────────────────────────────────
 interface AddShiftForm { date: string; type: ShiftType; staffId: string; note: string; }
 
-function AddShiftModal({ onClose, onSubmit, defaultDate }: {
+function AddShiftModal({ onClose, onSubmit, defaultDate, existingShifts }: {
   onClose: () => void; onSubmit: (s: ShiftEntry) => void; defaultDate?: string;
+  existingShifts: ShiftEntry[];
 }) {
   const [form, setForm] = useState<AddShiftForm>({
     date: defaultDate ?? new Date().toISOString().split("T")[0],
     type: "morning", staffId: SCHED_STAFF[0].id, note: "",
   });
   const [errors, setErrors] = useState<{ date?: string }>({});
+  const [conflictInfo, setConflictInfo] = useState<{ staffName: string; date: string; shiftLabel: string } | null>(null);
   const selectedStaff = SCHED_STAFF.find(s => s.id === form.staffId)!;
 
   const validate = () => {
@@ -3351,6 +3537,11 @@ function AddShiftModal({ onClose, onSubmit, defaultDate }: {
     const e = validate();
     if (Object.keys(e).length > 0) { setErrors(e); return; }
     const staff = SCHED_STAFF.find(s => s.id === form.staffId)!;
+    const conflict = existingShifts.find(s => s.staffId === form.staffId && s.date === form.date && s.type === form.type);
+    if (conflict) {
+      setConflictInfo({ staffName: staff.name, date: form.date, shiftLabel: SHIFT_CFG[form.type].label });
+      return;
+    }
     onSubmit({
       id: `S${Date.now()}`,
       date: form.date, type: form.type,
@@ -3462,6 +3653,61 @@ function AddShiftModal({ onClose, onSubmit, defaultDate }: {
           </button>
         </div>
       </motion.div>
+
+      {/* Conflict warning modal */}
+      <AnimatePresence>
+        {conflictInfo && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+            style={{ background: "rgba(0,0,0,0.55)" }}
+          >
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 26 }}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
+            >
+              <div className="px-6 pt-6 pb-4 text-center">
+                <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-3">
+                  <AlertTriangle size={26} className="text-red-500" />
+                </div>
+                <h3 className="font-bold text-gray-900 mb-1.5" style={{ fontFamily: "Lora, serif" }}>Phát hiện xung đột lịch!</h3>
+                <p className="text-sm text-gray-600 leading-relaxed">
+                  <span className="font-bold text-red-600">{conflictInfo.staffName}</span> đã có ca{" "}
+                  <span className="font-semibold">{conflictInfo.shiftLabel}</span> vào ngày{" "}
+                  <span className="font-semibold">{conflictInfo.date}</span>. Vui lòng chọn khung giờ trống khác.
+                </p>
+              </div>
+              <div className="px-6 pb-4 space-y-2">
+                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-2">Khung giờ trống gợi ý</p>
+                {(Object.entries(SHIFT_CFG) as [ShiftType, (typeof SHIFT_CFG)[ShiftType]][])
+                  .filter(([key]) => key !== form.type && !existingShifts.find(s => s.staffId === form.staffId && s.date === form.date && s.type === (key as ShiftType)))
+                  .map(([key, cfg]) => (
+                    <button key={key}
+                      onClick={() => { setForm(p => ({ ...p, type: key as ShiftType })); setConflictInfo(null); }}
+                      className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border-2 text-sm font-semibold transition-all hover:opacity-90"
+                      style={{ borderColor: cfg.color, color: cfg.color, background: cfg.bg }}>
+                      <span>Ca {cfg.label}</span>
+                      <span className="text-xs opacity-70">{cfg.time}</span>
+                    </button>
+                  ))
+                }
+                {(Object.entries(SHIFT_CFG) as [ShiftType, (typeof SHIFT_CFG)[ShiftType]][])
+                  .filter(([key]) => key !== form.type && !existingShifts.find(s => s.staffId === form.staffId && s.date === form.date && s.type === (key as ShiftType)))
+                  .length === 0 && (
+                    <p className="text-sm text-gray-500 text-center py-2">Không còn ca trống nào trong ngày này cho bác sĩ đã chọn.</p>
+                  )}
+              </div>
+              <div className="px-6 pb-6">
+                <button onClick={() => setConflictInfo(null)}
+                  className="w-full py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors">
+                  Đóng
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
@@ -3901,8 +4147,272 @@ function SchedulePage() {
           <AddShiftModal
             onClose={() => setShowAddModal(false)}
             defaultDate={selectedStr}
+            existingShifts={shifts}
             onSubmit={s => setShifts(prev => [...prev, s])}
           />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ── Care Circle CRM data ─────────────────────────────────────────────────────
+const FAMILY_PATIENTS = [
+  { id: "FP001", name: "Nguyễn Gia Đình",   badge: true,  lastVisit: "10/04/2026", phone: "0901 111 222", members: 4, specialty: "Gia đình", chatbot: true },
+  { id: "FP002", name: "Trần Thị Hương",    badge: true,  lastVisit: "15/03/2026", phone: "0912 333 444", members: 3, specialty: "Gia đình", chatbot: true },
+  { id: "FP003", name: "Lê Văn Phong",      badge: false, lastVisit: "20/05/2026", phone: "0923 555 666", members: 2, specialty: "Nội khoa", chatbot: false },
+  { id: "FP004", name: "Phạm Minh Tâm",     badge: true,  lastVisit: "01/05/2026", phone: "0934 777 888", members: 5, specialty: "Gia đình", chatbot: true },
+  { id: "FP005", name: "Hoàng Thị Lan",     badge: false, lastVisit: "25/04/2026", phone: "0945 999 000", members: 1, specialty: "Tim mạch", chatbot: false },
+  { id: "FP006", name: "Vũ Đức Minh",       badge: true,  lastVisit: "05/04/2026", phone: "0956 123 456", members: 3, specialty: "Gia đình", chatbot: true },
+];
+
+const CAMPAIGN_TEMPLATES = [
+  { id: "T1", name: "Nhắc tiêm chủng",      icon: "💉", desc: "Gửi nhắc lịch tiêm vaccine định kỳ cho trẻ em trong gia đình", color: "#7C3AED" },
+  { id: "T2", name: "Khám sức khỏe định kỳ", icon: "🩺", desc: "Nhắc lịch khám tổng quát hàng năm cho tất cả thành viên", color: PRIMARY },
+  { id: "T3", name: "Chương trình ưu đãi",  icon: "🎁", desc: "Thông báo gói khám gia đình giảm giá 20% trong tháng 6", color: "#D97706" },
+  { id: "T4", name: "Tư vấn dinh dưỡng",   icon: "🥗", desc: "Mời tham gia hội thảo dinh dưỡng miễn phí cho hội viên Family Badge", color: "#16A34A" },
+];
+
+// ── Care Circle CRM page ─────────────────────────────────────────────────────
+function CareCirclePage() {
+  const [familyOnly, setFamilyOnly]     = useState(true);
+  const [selected, setSelected]         = useState<Set<string>>(new Set());
+  const [sentCampaign, setSentCampaign] = useState<string | null>(null);
+  const [sentCount, setSentCount]       = useState(0);
+  const [activeTpl, setActiveTpl]       = useState<string | null>(null);
+  const [customMsg, setCustomMsg]       = useState("");
+
+  const displayed = familyOnly
+    ? FAMILY_PATIENTS.filter(p => p.badge)
+    : FAMILY_PATIENTS;
+
+  const toggleSelect = (id: string) => setSelected(prev => {
+    const n = new Set(prev);
+    n.has(id) ? n.delete(id) : n.add(id);
+    return n;
+  });
+  const selectAll = () => {
+    if (selected.size === displayed.length) setSelected(new Set());
+    else setSelected(new Set(displayed.map(p => p.id)));
+  };
+
+  const handleSend = () => {
+    const tpl = CAMPAIGN_TEMPLATES.find(t => t.id === activeTpl);
+    if (!tpl) return;
+    const targets = selected.size > 0 ? selected.size : displayed.filter(p => p.chatbot).length;
+    setSentCampaign(tpl.name);
+    setSentCount(targets);
+    setTimeout(() => setSentCampaign(null), 3500);
+    setSelected(new Set());
+    setActiveTpl(null);
+  };
+
+  const chatbotReady = displayed.filter(p => p.chatbot && (selected.size === 0 || selected.has(p.id)));
+
+  return (
+    <div className="p-6 space-y-5 max-w-[1400px]">
+      {/* Header */}
+      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+        className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900" style={{ fontFamily: "Lora, serif" }}>
+            Vòng tròn chăm sóc gia đình
+          </h1>
+          <p className="text-sm text-gray-500 mt-0.5">Gắn kết người dùng dài hạn qua chiến dịch tự động & huy hiệu Family Badge</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5"
+            style={{ background: `${PRIMARY}15`, color: PRIMARY }}>
+            <Heart size={12} fill={PRIMARY} /> {FAMILY_PATIENTS.filter(p => p.badge).length} hội viên Family Badge
+          </span>
+        </div>
+      </motion.div>
+
+      {/* Stat cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          { label: "Tổng hội viên Family Badge", value: FAMILY_PATIENTS.filter(p => p.badge).length, icon: Heart, color: "#C85A32", bg: "#FFF5F0" },
+          { label: "Kết nối Chatbot AI",          value: FAMILY_PATIENTS.filter(p => p.chatbot).length, icon: MessageCircle, color: PRIMARY, bg: `${PRIMARY}12` },
+          { label: "Chiến dịch đã gửi tháng này", value: 8, icon: Send, color: "#7C3AED", bg: "#EEF2FF" },
+        ].map((s, i) => {
+          const Icon = s.icon;
+          return (
+            <motion.div key={s.label}
+              initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
+              className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
+              <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ background: s.bg }}>
+                <Icon size={22} style={{ color: s.color }} />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-0.5">{s.label}</p>
+                <p className="text-3xl font-extrabold" style={{ color: s.color }}>{s.value}</p>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-5 items-start">
+
+        {/* Patient list */}
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}
+          className="xl:col-span-3 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <h3 className="font-bold text-gray-800" style={{ fontFamily: "Lora, serif" }}>Danh sách bệnh nhân</h3>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setFamilyOnly(v => !v)}
+                className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border transition-all"
+                style={familyOnly
+                  ? { background: `${PRIMARY}15`, borderColor: `${PRIMARY}40`, color: PRIMARY }
+                  : { background: "white", borderColor: "#E5E7EB", color: "#6B7280" }}>
+                <Heart size={11} fill={familyOnly ? PRIMARY : "none"} /> Family Badge
+              </button>
+              {selected.size > 0 && (
+                <span className="text-xs font-semibold px-2 py-1 rounded-full text-white" style={{ background: ACCENT }}>
+                  {selected.size} đã chọn
+                </span>
+              )}
+            </div>
+          </div>
+
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-gray-100 bg-gray-50/50">
+                <th className="pl-5 pr-3 py-3 w-10">
+                  <input type="checkbox"
+                    checked={displayed.length > 0 && selected.size === displayed.length}
+                    onChange={selectAll}
+                    className="w-4 h-4 rounded accent-[#16594A] cursor-pointer" />
+                </th>
+                {["Bệnh nhân", "Huy hiệu", "Kết nối AI", "Lần cuối khám", "Thành viên"].map(h => (
+                  <th key={h} className="px-4 py-3 text-left text-[11px] font-bold text-gray-400 tracking-wide whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {displayed.map(p => (
+                <tr key={p.id}
+                  className={`transition-colors hover:bg-[#F9F6F0] ${selected.has(p.id) ? "bg-[#F9F6F0]" : ""}`}>
+                  <td className="pl-5 pr-3 py-3">
+                    <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSelect(p.id)}
+                      className="w-4 h-4 rounded accent-[#16594A] cursor-pointer" />
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="text-sm font-semibold text-gray-800">{p.name}</p>
+                    <p className="text-[11px] text-gray-400">{p.phone}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    {p.badge ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full"
+                        style={{ background: "#FFF5F0", color: ACCENT }}>
+                        <Heart size={10} fill={ACCENT} /> Family
+                      </span>
+                    ) : (
+                      <span className="text-xs text-gray-400">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    {p.chatbot ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full"
+                        style={{ background: `${PRIMARY}12`, color: PRIMARY }}>
+                        <MessageCircle size={10} /> Kết nối
+                      </span>
+                    ) : (
+                      <span className="text-xs text-gray-400">Chưa liên kết</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="text-sm text-gray-600">{p.lastVisit}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="text-sm font-semibold" style={{ color: PRIMARY }}>{p.members} người</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </motion.div>
+
+        {/* Campaign builder */}
+        <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.24 }}
+          className="xl:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100"
+            style={{ background: `linear-gradient(135deg, ${PRIMARY}08, transparent)` }}>
+            <h3 className="font-bold text-gray-800" style={{ fontFamily: "Lora, serif" }}>Tạo chiến dịch tin nhắn</h3>
+            <p className="text-xs text-gray-400 mt-0.5">Gửi tự động qua Chatbot AI bệnh nhân</p>
+          </div>
+
+          <div className="p-5 space-y-4">
+            {/* Template selection */}
+            <div>
+              <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Chọn mẫu chiến dịch</p>
+              <div className="space-y-2">
+                {CAMPAIGN_TEMPLATES.map(tpl => (
+                  <button key={tpl.id}
+                    onClick={() => setActiveTpl(activeTpl === tpl.id ? null : tpl.id)}
+                    className="w-full text-left flex items-start gap-3 px-4 py-3 rounded-xl border-2 transition-all"
+                    style={activeTpl === tpl.id
+                      ? { borderColor: tpl.color, background: tpl.color + "10" }
+                      : { borderColor: "#E5E7EB", background: "white" }}>
+                    <span className="text-lg leading-none shrink-0 mt-0.5">{tpl.icon}</span>
+                    <div>
+                      <p className="text-sm font-bold" style={{ color: activeTpl === tpl.id ? tpl.color : "#374151" }}>
+                        {tpl.name}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-0.5 leading-snug">{tpl.desc}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Custom message */}
+            <div>
+              <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5">Ghi chú thêm (tuỳ chọn)</p>
+              <textarea value={customMsg} onChange={e => setCustomMsg(e.target.value)} rows={2}
+                placeholder="Thêm thông điệp cá nhân hoá..."
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none resize-none transition-all focus:border-[#16594A]/60"
+              />
+            </div>
+
+            {/* Target info */}
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl" style={{ background: `${PRIMARY}08` }}>
+              <Users size={13} style={{ color: PRIMARY }} />
+              <p className="text-xs text-gray-600">
+                Gửi đến: <span className="font-semibold" style={{ color: PRIMARY }}>
+                  {selected.size > 0
+                    ? `${chatbotReady.length} / ${selected.size} người đã chọn (có Chatbot AI)`
+                    : `${displayed.filter(p => p.chatbot).length} hội viên kết nối Chatbot`}
+                </span>
+              </p>
+            </div>
+
+            {/* Send button */}
+            <button
+              onClick={handleSend}
+              disabled={!activeTpl}
+              className="w-full py-3 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
+              style={{ background: activeTpl ? PRIMARY : "#9CA3AF" }}>
+              <Send size={15} /> Gửi chiến dịch 1-Click
+            </button>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Success toast */}
+      <AnimatePresence>
+        {sentCampaign && (
+          <motion.div
+            initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 28 }}
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl text-white"
+            style={{ background: PRIMARY }}>
+            <CheckCircle2 size={18} />
+            <span className="text-sm font-semibold">
+              Đã gửi chiến dịch "{sentCampaign}" đến <span className="font-extrabold">{sentCount}</span> bệnh nhân qua Chatbot AI!
+            </span>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>
@@ -4335,7 +4845,8 @@ export function ManagerDashboard({ onLogout, userName }: { onLogout: () => void;
     if (section === "pharmacy")  return <PharmacyPage />;
     if (section === "pricing")   return <PricingPage />;
     if (section === "feedback")  return <FeedbackPage />;
-    if (section === "schedule")  return <SchedulePage />;
+    if (section === "schedule")    return <SchedulePage />;
+    if (section === "care-circle") return <CareCirclePage />;
     return <PlaceholderPage icon={currentNav?.icon ?? LayoutDashboard} title={currentNav?.label ?? section} />;
   };
 

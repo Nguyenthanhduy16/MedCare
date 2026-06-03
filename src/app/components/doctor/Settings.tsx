@@ -166,10 +166,10 @@ function AccountTab({ onSaved }: { onSaved: () => void }) {
     name: "BS. Phạm Minh Khoa",
     email: "dr.phamminh@medcare.com",
     phone: "0912345678",
-    bio: "Bác sĩ Nội đa khoa với hơn 10 năm kinh nghiệm tại TP.HCM. Chuyên điều trị các bệnh lý tim mạch, tiểu đường và huyết áp.",
-    clinic: "MedCare Quận 1 – Trung tâm",
+    bio: "Bác sĩ Nội đa khoa với hơn 10 năm kinh nghiệm tại Hà Nội. Chuyên điều trị các bệnh lý tim mạch, tiểu đường và huyết áp.",
+    clinic: "MedCare Hoàn Kiếm – Trung tâm",
     specialty: "Nội đa khoa",
-    license: "BS-HCM-2015-4821",
+    license: "BS-HN-2015-4821",
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -606,9 +606,9 @@ function SecurityTab({ onSaved }: { onSaved: () => void }) {
   const [twoFa, setTwoFa] = useState(false);
 
   const sessions = [
-    { id: 1, device: "Chrome · Windows 11", location: "TP. Hồ Chí Minh", time: "Đang hoạt động", current: true },
-    { id: 2, device: "Safari · iPhone 15",  location: "TP. Hồ Chí Minh", time: "2 giờ trước",    current: false },
-    { id: 3, device: "Chrome · macOS",       location: "TP. Hồ Chí Minh", time: "Hôm qua 21:15", current: false },
+    { id: 1, device: "Chrome · Windows 11", location: "Hà Nội", time: "Đang hoạt động", current: true },
+    { id: 2, device: "Safari · iPhone 15",  location: "Hà Nội", time: "2 giờ trước",    current: false },
+    { id: 3, device: "Chrome · macOS",       location: "Hà Nội", time: "Hôm qua 21:15", current: false },
   ];
   const [activeSessions, setActiveSessions] = useState(sessions);
 

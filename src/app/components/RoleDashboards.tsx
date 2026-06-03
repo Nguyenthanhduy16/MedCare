@@ -110,7 +110,7 @@ export function NurseDashboard({ onLogout, userName }: { onLogout: () => void; u
     <div className="flex h-screen overflow-hidden bg-[#F4F1EB]">
       <SidebarShell role="Điều dưỡng" initials="ĐD" name={userName} nav={nav} active={section} onNav={setSection} onLogout={onLogout} color="#2D4060" />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <TopBar title="Theo dõi bệnh nhân" subtitle="Thứ Năm, 21/05/2026 · MedCare Quận 1" />
+        <TopBar title="Theo dõi bệnh nhân" subtitle="Thứ Năm, 21/05/2026 · MedCare Hoàn Kiếm" />
         <main className="flex-1 overflow-y-auto">
           {section === "monitoring" ? (
             <div className="p-8 space-y-5">
@@ -184,7 +184,7 @@ export function ReceptionistDashboard({ onLogout, userName }: { onLogout: () => 
     <div className="flex h-screen overflow-hidden bg-[#F4F1EB]">
       <SidebarShell role="Lễ tân" initials="LT" name={userName} nav={nav} active={section} onNav={setSection} onLogout={onLogout} color="#3D2C1E" />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <TopBar title={section==="checkin"?"Check-in bệnh nhân":section==="booking"?"Đặt lịch hẹn":"Danh sách chờ"} subtitle="Thứ Năm, 21/05/2026 · MedCare Quận 1" />
+        <TopBar title={section==="checkin"?"Check-in bệnh nhân":section==="booking"?"Đặt lịch hẹn":"Danh sách chờ"} subtitle="Thứ Năm, 21/05/2026 · MedCare Hoàn Kiếm" />
         <main className="flex-1 overflow-y-auto">
           {section === "checkin" && (
             <div className="p-8 space-y-5">
@@ -289,7 +289,7 @@ export function PharmacistDashboard({ onLogout, userName }: { onLogout: () => vo
     <div className="flex h-screen overflow-hidden bg-[#F4F1EB]">
       <SidebarShell role="Dược sĩ" initials="DS" name={userName} nav={nav} active={section} onNav={setSection} onLogout={onLogout} color="#1E3A4A" />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <TopBar title="Đơn thuốc hôm nay" subtitle="Thứ Năm, 21/05/2026 · MedCare Quận 1" />
+        <TopBar title="Đơn thuốc hôm nay" subtitle="Thứ Năm, 21/05/2026 · MedCare Hoàn Kiếm" />
         <main className="flex-1 overflow-y-auto">
           {section === "prescriptions" ? (
             <div className="p-8 space-y-5">
@@ -856,9 +856,9 @@ function PatientConsultSection() {
 
 // ── Patient ───────────────────────────────────────────────────────────────────
 const PATIENT_APPTS = [
-  { date:"21/05/2026", time:"09:00", doctor:"BS. Nguyễn Thị Lan Anh", specialty:"Nội khoa",  clinic:"MedCare Quận 1",     status:"upcoming" },
-  { date:"28/05/2026", time:"10:30", doctor:"BS. Trần Văn Minh",      specialty:"Tim mạch",  clinic:"MedCare Quận 7",     status:"upcoming" },
-  { date:"10/05/2026", time:"08:00", doctor:"BS. Lê Thị Hương",       specialty:"Nhi khoa",  clinic:"MedCare Bình Thạnh", status:"done" },
+  { date:"21/05/2026", time:"09:00", doctor:"BS. Nguyễn Thị Lan Anh", specialty:"Nội khoa",  clinic:"MedCare Hoàn Kiếm",     status:"upcoming" },
+  { date:"28/05/2026", time:"10:30", doctor:"BS. Trần Văn Minh",      specialty:"Tim mạch",  clinic:"MedCare Cầu Giấy",     status:"upcoming" },
+  { date:"10/05/2026", time:"08:00", doctor:"BS. Lê Thị Hương",       specialty:"Nhi khoa",  clinic:"MedCare Hai Bà Trưng", status:"done" },
 ];
 
 export function PatientDashboard({ onLogout, userName, initialView }: {

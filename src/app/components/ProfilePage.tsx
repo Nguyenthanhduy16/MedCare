@@ -147,7 +147,7 @@ function PersonalInfoSection({ userName }: { userName: string }) {
           <InfoRow label="Email" value="an.nguyen@email.com" editing={editing} inputProps={{ type: "email" }} />
         </div>
         <div className="col-span-2">
-          <InfoRow label="Địa chỉ" value="123 Lê Lợi, Quận 1, TP.HCM" editing={editing} />
+          <InfoRow label="Địa chỉ" value="123 Hàng Bài, Hoàn Kiếm, Hà Nội" editing={editing} />
         </div>
       </div>
 

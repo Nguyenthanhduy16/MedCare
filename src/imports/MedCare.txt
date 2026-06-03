@@ -1,0 +1,12 @@
+Vấn đề UI/UX (Frontend)
+Giải pháp UI/UX (Frontend) Chi tiết
+	-Bác sĩ không nhận biết được hành động sau khi nhấn nút "Chấp nhận" trên thẻ AI do thiếu phản hồi thị giác (Feedback hệ thống), dẫn đến sự mơ hồ khi duyệt dữ liệu Autofill.
+	+Thiết kế hiệu ứng Chuyển dịch dữ liệu trực quan (Autofill Animation). Đổi nhãn nút thành "Sử dụng nội dung này cho chẩn đoán". Khi nhấn, văn bản từ thẻ tóm tắt của AI ở cột trái sẽ hiển thị hiệu ứng "bay" và tự động điền (smooth transitions) vào các ô tương ứng của Form nhập liệu SOAP ở cột phải.
+	-Khung menu thả xuống (Dropdown) của ô tìm kiếm thuốc thông minh quá hẹp, che khuất thông số hàm lượng biệt dược (mg/ml), dễ gây ra lỗi chọn sai thuốc nguy hiểm.
+	+Mở rộng không gian hiển thị của Autocomplete Component. Tăng chiều rộng (width) của dropdown menu tối thiểu bằng 150% chiều rộng của input box. Thiết kế phân cấp chữ (Typography): Tên thuốc in đậm cỡ 14px, thông số hàm lượng y khoa bôi màu tương phản và hiển thị ở dòng riêng biệt để bác sĩ dễ dàng scan thông tin.
+	-Bảng tiến độ Dashboard ghi sai lệch tiêu đề hiển thị (Tiêu đề ghi "Danh sách đang chờ" nhưng hiện cả ca đã khám xong), gây nhiễu loạn thông tin điều phối ca trực.
+	+Cập nhật UI Status Filtering và Đổi tên hiển thị nhãn dữ liệu. Đổi tiêu đề bảng thành "Lịch trình ca khám hôm nay". Sử dụng bộ lọc Frontend tự động làm mờ (giảm độ Opacity xuống 40%) đối với các hàng bệnh nhân có trạng thái "Đã xong", đẩy các ca "Đang chờ" lên trên cùng kèm icon đồng hồ nhấp nháy.
+	-Độ tương phản màu sắc của các thẻ trạng thái ca trực quá thấp (Vàng nhạt cho "Đang chờ" và Xanh lá nhạt cho "Đã xong") không đạt chuẩn WCAG, gây khó khăn khi nhìn lướt nhanh trong lúc bận rộn.
+	+Tăng cường độ tương phản đồ họa (Visual Contrast & Iconography). Tăng độ bão hòa màu nền của các badge trạng thái. Đồng thời bắt buộc bổ sung icon nhận diện đi kèm chữ (Ví dụ: Badge Đang chờ đi kèm icon ⏱️, badge Đã xong đi kèm icon ✅) để không phụ thuộc hoàn toàn vào màu sắc khi phân biệt.
+	-Bác sĩ gặp khó khăn trong việc theo dõi tiến trình sức khỏe của bệnh nhân sau khi họ rời phòng khám, tạo ra khoảng cách tương tác hậu lâm sàng.
+	+Xây dựng màn hình "Dashboard Theo dõi Hậu Lâm sàng" (Post-Consultation Tracker). Form SOAP ở cột phải tích hợp nút hẹn lịch theo dõi triệu chứng tự động. Khi chọn, Frontend sẽ hiển thị giao diện cấu hình biểu đồ sinh hiệu (huyết áp, nhịp tim) để nhận dữ liệu đẩy về tự động từ Chatbot AI của bệnh nhân hàng ngày, cảnh báo đỏ nếu chỉ số vượt ngưỡng.
